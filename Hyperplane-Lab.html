@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hyperplane Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182d47;font:14px system-ui,sans-serif}main{max-width:1490px;margin:auto;padding:0 4vw 40px}header,.row,nav,.tabs,.tools,.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:23px 0}h1{margin:0;font-size:23px;letter-spacing:-1px}.push{margin-left:auto}button,select{font:inherit;font-weight:550;background:white;color:inherit;border:1px solid #d5dce6;padding:9px 14px;border-radius:8px;cursor:pointer}button:hover,select:hover{background:#eef2ff;border-color:#90a9ec}button:focus-visible,textarea:focus{outline:2px solid #3863d6}nav{justify-content:space-between;margin:5px 0 16px}.tabs{padding:4px;background:#e4e9f1;border-radius:11px;gap:2px}.tabs button{background:none;border:none;color:#546780}.tabs .active,button.primary{background:#203c65;color:white;box-shadow:0 2px 4px #12254320}.tools{gap:6px}.tools button{padding:8px 11px}.tools .on{color:#244fc2;background:#e5edff;border-color:#b9cdfc}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article,section{border:1px solid #dce2eb;border-radius:15px;background:white;overflow:hidden;box-shadow:0 3px 8px #21345605}.head{padding:13px 18px;border-bottom:1px solid #e5eaf1}.letter{font:italic bold 28px Georgia;color:#2854ba}.head button{padding:6px 11px;font-size:13px}.muted,small{color:#60718a}canvas{display:block;width:100%;height:clamp(300px,45vh,580px);touch-action:none;cursor:grab;background:radial-gradient(#dce4f1 .7px,transparent .9px) 0 0/19px 19px,#fcfdff}canvas:active{cursor:grabbing}.foot{padding:11px 15px;border-top:1px solid #e4e9ef;gap:5px}.foot button{padding:4px;min-width:29px;font-size:13px;border-radius:6px}.foot b{font:italic 17px Georgia;margin-left:5px}.status{padding:0 16px 13px;color:#536780;font-size:13px}.hint{text-align:center;margin:12px 0 18px;font-size:13px;color:#546981}section{padding:18px 22px}h2{font-size:17px;margin:0}.badge{font-size:13px;color:#096957;background:#def6ef;padding:6px 11px;border-radius:18px}table{width:100%;border-collapse:collapse;text-align:center;margin-top:15px;font-variant-numeric:tabular-nums}td,th{padding:9px 6px;border-top:1px solid #e9edf3}th{font-size:12px;color:#61748c;font-weight:550}summary{cursor:pointer;padding:12px 0;color:#2854ba}dialog{border:0;border-radius:16px;width:min(570px,95%);padding:24px;color:inherit}dialog::backdrop{background:#12274677}textarea{width:100%;min-height:145px;font:16px/1.6 monospace;border-radius:8px;padding:12px;border:1px solid #aebcd1;color:inherit;margin:12px 0}p{line-height:1.55}#error{color:#ad2442}details div{line-height:1.8;overflow-wrap:anywhere}.icon{font-size:17px}label{display:inline-flex;align-items:center;gap:4px}input{accent-color:#2456ac}.scroll{overflow:auto}#chart{display:none}button:disabled{opacity:.45}
+@media(max-width:830px){.grid{grid-template-columns:1fr}main{padding:0 12px 30px}.tabs button{font-size:12px;padding:9px 7px}.tools{font-size:12px}canvas{height:340px}header{padding:15px 0}h1{font-size:20px}header button{font-size:12px;padding:8px}section{padding:13px}table{min-width:540px}}
+</style>
+<main><header><svg width="37" height="37" viewBox="0 0 40 40" fill="none" stroke-width="2"><circle cx="20" cy="20" r="18" stroke="#214480"/><ellipse cx="20" cy="20" rx="8" ry="19" transform="rotate(38 20 20)" stroke="#00a69b"/><ellipse cx="20" cy="20" rx="8" ry="19" transform="rotate(-56 20 20)" stroke="#546dec"/></svg><h1>Hyperplane Lab</h1><button class="push" id="restore">Restore original pair</button></header>
+<nav><div class="tabs" id="tabs"><button>Planes ℝ³</button><button>Sphere S²</button><button>Projective disk</button><button>Affine chart</button></div>
+<div class="tools"><label><input type=checkbox id=points checked> Intersections</label><button id=link class=on>Linked views</button><button id=minus aria-label="Zoom out">−</button><button id=plus aria-label="Zoom in">+</button><button id=reset>↺ Reset view</button></div></nav>
+<div class=grid id=grid></div><div class=hint id=hint></div>
+<section><div class=row><h2>Comparison</h2><span id=match class="push badge"></span></div><div class=scroll><table id=stats></table></div><details><summary>Inspect intersection coordinates and incident factors</summary><div class=grid id=lists></div></details></section>
+<dialog id=editor><h2 id=title></h2><p>Enter a product of homogeneous linear forms in x, y, z, or one form per line. Integers, decimals and fractions work. Proportional factors count as one plane.</p><select id=examples><option value="">Load an example…</option><option>Original f</option><option>Original g</option><option>Coordinate planes</option><option>Braid arrangement A₃</option><option>Reflection arrangement B₃</option><option>Five planes through one line</option><option>Copy other panel</option></select>
+<textarea id=input spellcheck=false maxlength=5000></textarea><div id=error role=alert></div><div class=row><button class=push id=cancel>Cancel</button><button class=primary id=apply>Apply arrangement</button></div></dialog></main>
+<script>
+const $=id=>document.getElementById(id),examples=['(y−z)(y+2z)(2y+z)(x−2y−z)(x−y−2z)(x−y+z)(x+y−z)(x+y+2z)(2x−y−2z)','x(x−y)(x+y)(x−y−z)(y+z)z(x−z)(x+y+2z)(x−2y−z)','xyz','xyz(x-y)(x-z)(y-z)','xyz(x-y)(x+y)(x-z)(x+z)(y-z)(y+z)','xy(x-y)(x+y)(x-2y)']
+const gcd=(a,b)=>b?gcd(b,a%b):a<0n?-a:a, cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d],dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),unit=p=>p.map(x=>x/Math.hypot(...p)),num=p=>unit(p.map(Number))
+function canon(p){let d=p.reduce(gcd,0n);if(!d)throw Error('A factor simplifies to zero.');if(p.find(x=>x)<0n)d=-d;return p.map(x=>x/d)}
+function parse(raw){
+let s=raw.toLowerCase().replace(/[−–]/g,'-').replace(/\r/g,'').replace(/[ \t]/g,'').replace(/^[fgab](?:\(x,y,z\))?=/,'').trim().replace(/\)\n+\(/g,')(')
+let forms=[]
+for(let line of s.split(/[\n;,]+/).filter(Boolean)){
+line=line.replace(/=0$/,'')
+if(!/[()]/.test(line)&&/[+-]/.test(line)){forms.push(line);continue}
+while(line){let m=line.match(/^(?:\(([^()]+)\)|((?:[+-]?[\d./]+\*?)?[xyz]))\*?/);if(!m)throw Error('Check the factor near “'+line.slice(0,24)+'”. Use (x-y)(x+z) or separate lines.');forms.push(m[1]||m[2]);line=line.slice(m[0].length)}
+}
+if(!forms.length||forms.length>60)throw Error('Enter between 1 and 60 factors.')
+let A=[],names=[],sign=1
+for(let form of forms){
+let den=1n,p=[0n,0n,0n],t=/^[+-]/.test(form)?form:'+'+form
+while(t){let m=t.match(/^([+-])(?:(\d*\.\d+|\d+)(?:\/(\d+))?\*?)?([xyz])/);if(!m||m[0].length>18)throw Error('Invalid linear form “'+form+'”. Try 2x-y+z or 1/2*x+z.')
+let a=m[2]||'1',b=BigInt(m[3]||1)*10n**BigInt((a.split('.')[1]||'').length)
+if(!b)throw Error('Zero denominator.')
+p=p.map(x=>x*b);p['xyz'.indexOf(m[4])]+=(m[1]=='-'?-1n:1n)*den*BigInt(a.replace('.',''));den*=b;t=t.slice(m[0].length)}
+let q=canon(p);if(q.some(x=>String(x).length>20))throw Error('Simplify the coefficients before plotting.')
+if(!A.some(v=>String(v)==String(q))){A.push(q);names.push(form);if(p.find(x=>x)<0n)sign*=-1}
+}
+let M=new Map()
+A.forEach((a,i)=>A.slice(0,i).forEach((b,j)=>{let p=canon(cross(a,b)),k=p.join(':');if(!M.has(k))M.set(k,{k,p:num(p),ids:new Set});M.get(k).ids.add(j+1).add(i+1)}))
+let P=[...M.values()].map(o=>({...o,ids:[...o.ids].sort((a,b)=>a-b),m:o.ids.size})).sort((a,b)=>b.m-a.m)
+return {raw,A:A.map(num),names,P,sign,n:A.length,dup:forms.length-A.length,r:1+P.reduce((s,p)=>s+p.m-1,0),key:A.length+'|'+P.map(p=>p.ids.join(',')).sort().join(';')}
+}
+</script>
+<script>
+const palette=['#365bd1','#de466e','#008c8c','#9255c7','#d77716','#0985bc','#ac426e','#158159','#655acb'],color=i=>palette[i%9],mark=m=>m==2?'#20385b':m==3?'#f29a25':'#dc3264'
+let mode=0,linked=true,active=0,selected=-1,editing=0
+const home=()=>({a:.89,b:.47,z:1,x:0,y:0}),panels=[0,1].map(i=>{
+let el=document.createElement('article');$('grid').append(el)
+el.innerHTML='<div class="head row"><span class=letter>'+ 'fg'[i]+'</span><span class=muted></span><button class=push>✎ Edit</button><button title="Download image">↓ PNG</button></div><canvas tabindex=0 aria-label="Interactive arrangement '+ 'fg'[i]+'"></canvas><div class=foot></div><div class=status></div>'
+let c=el.querySelector('canvas'),[edit,save]=el.querySelectorAll('button')
+edit.onclick=()=>{editing=i;$('title').textContent='Edit arrangement '+ 'fg'[i];$('examples').selectedIndex=0;$('error').textContent='';$('input').value=panels[i].data.raw;$('editor').showModal()}
+save.onclick=()=>{let a=document.createElement('a');a.href=c.toDataURL();a.download='fg'[i]+'-'+['planes','sphere','disk','chart'][mode]+'.png';a.click()}
+return {el,c,i,data:parse(examples[i]),v:home(),inf:1,hits:[]}
+})
+function basis(a,b){let w=[Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b)],u=[-Math.sin(a),Math.cos(a),0];return [u,cross(w,u),w]}
+function tangent(n){let u=unit(cross(Math.abs(n[2])<.9?[0,0,1]:[1,0,0],n));return [u,cross(n,u)]}
+function draw(o){
+let {data:d,c,v}=o,W=c.clientWidth,H=c.clientHeight,D=Math.min(2.5,Math.max(1.5,devicePixelRatio)),R=Math.min(W,H)*.445*v.z,X=W*(.5+v.x),Y=H*(.5+v.y)
+c.width=W*D;c.height=H*D;let ctx=c.getContext('2d');ctx.scale(D,D);ctx.fillStyle='#fcfdff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e4eaf4'
+for(let i=10;i<W;i+=19)for(let j=10;j<H;j+=19)ctx.fillRect(i,j,1,1)
+let B=basis(v.a,v.b),rot=p=>B.map(e=>dot(e,p)),A=d.A.map(rot),P=d.P.map(p=>({...p,q:rot(p.p)})),sel=selected<d.n?selected:-1
+o.hits=[]
+function path(L,col,width=1,fill,dash=[]){ctx.beginPath();L.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](X+R*x,Y-R*y));if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])}
+function circle(x,y,r,fill,stroke,lw=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}
+function point(p,x,y){if(!$('points').checked||sel>=0&&!p.ids.includes(sel+1))return
+let a=X+R*x,b=Y-R*y;o.hits.push({a,b,p});circle(a,b,p.m==2?3.6:p.m==3?5:6.6,mark(p.m),'white',1.35)}
+function style(i){return sel<0||i==sel?color(i):'#b9c4d4'}
+if(mode==3){
+let n=d.A[o.inf],[u,w]=tangent(n),T=p=>[dot(p,u),dot(p,w),dot(p,n)],L=d.A.map(T),Q=P.filter(p=>!p.ids.includes(o.inf+1)).map(p=>{let [x,y,z]=T(p.p);return {p,x:x/z,y:y/z}})
+let size=Math.max(1,...Q.map(t=>Math.hypot(t.x,t.y)),...L.map(([x,y,z],i)=>i==o.inf?0:Math.abs(z)/Math.hypot(x,y)))
+R/=size
+L.forEach(([a,b,h],i)=>{if(i==o.inf)return;let t=Math.hypot(a,b),x=-a*h/t/t,y=-b*h/t/t,k=12*size/t/v.z
+path([[x-b*k,y+a*k],[x+b*k,y-a*k]],style(i),sel==i?3:1.8)})
+Q.forEach(({p,x,y})=>point(p,x,y))
+ctx.fillStyle='#405779';ctx.font='12px system-ui';ctx.fillText('H'+(o.inf+1)+' at infinity  ·  '+Q.length+' finite points',12,21);return
+}
+let grad=ctx.createRadialGradient(X-.3*R,Y-.4*R,.03*R,X,Y,R);grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'#dfeaf7')
+if(mode==2)circle(X,Y,R,grad,'#6f86a7',1.3)
+if(mode==1){
+let S=Math.min(1000,Math.ceil(R*2*D)),tmp=document.createElement('canvas');tmp.width=tmp.height=S;let t=tmp.getContext('2d'),im=t.createImageData(S,S)
+for(let j=0;j<S;j++)for(let i=0;i<S;i++){let x=2*(i+.5)/S-1,y=1-2*(j+.5)/S,r=1-x*x-y*y;if(r<0)continue
+let z=Math.sqrt(r),s=d.sign;for(let k=0;k<A.length;k++){let n=A[k];if(n[0]*x+n[1]*y+n[2]*z<0)s=-s}
+let f=.72+.28*z+.1*(y-x),idx=(j*S+i)*4
+im.data[idx]=(s>0?255:37)*f;im.data[idx+1]=(s>0?205:141)*f;im.data[idx+2]=(s>0?120:163)*f;im.data[idx+3]=255}
+t.putImageData(im,0,0);ctx.drawImage(tmp,X-R,Y-R,2*R,2*R)
+}
+let lines=A.map((n,i)=>{let u=Math.hypot(n[0],n[1])<1e-10?[1,0,0]:unit(cross([0,0,1],n)),w=cross(n,u),front=[],back=[]
+for(let k=0;k<=180;k++){let a=k*Math.PI/180,b=Math.cos(a),h=Math.sin(a),x=u[0]*b+w[0]*h,y=u[1]*b+w[1]*h,z=mode==2?1+w[2]*h:1;front.push([x/z,y/z]);back.push([-x,-y])}
+return {i,front,back}}).sort((a,b)=>(a.i==sel)-(b.i==sel))
+if(mode==0){
+for(let {i,front,back} of lines){path([...front,...back],'transparent',1,color(i)+(sel<0?'17':sel==i?'50':'05'));path(back,style(i)+'88',1,null,[4,4])}
+for(let i=0;i<3;i++){let [x,y]=rot([0,1,2].map(k=>+(k==i)));path([[0,0],[x,y]],'#475f7e',1);ctx.fillStyle='#213553';ctx.font='italic 16px Georgia';ctx.fillText('xyz'[i],X+R*x*1.055-4,Y-R*y*1.055+4)}
+circle(X,Y,3,'#223456','white')
+}
+for(let {i,front} of lines)path(front,mode==1&&i!=sel?'#ffffff':style(i),sel==i?3.7:mode==1?1.4:1.95)
+for(let p of P){let [x,y,z]=p.q,s=z<0?-1:1,h=mode==2?1+Math.abs(z):1;point(p,x*s/h,y*s/h);if(mode==2&&Math.abs(z)<1e-9)point(p,-x*s,-y*s)}
+}
+function paint(){panels.forEach(draw)}
+function status(o,p){o.el.querySelector('.status').textContent=p?'['+p.k+']   ·   H'+p.ids.join(', H'):(o.data.names[selected]?'H'+(selected+1)+'   ·   '+o.data.names[selected]+' = 0':mode==2?'Opposite rim points are identified.':mode==1?'Gold = positive   ·   Teal = negative':mode==3?'Choose which line lies at infinity.':'Solid front arcs   ·   Dashed rear arcs')+(o.data.dup?'   ·   '+o.data.dup+' duplicates merged':'')}
+function refresh(){
+Array.from($('tabs').children).forEach((b,i)=>b.className=i==mode?'active':'')
+$('hint').textContent=(mode==3?'Drag to pan':'Drag to rotate   ·   Shift-drag to pan')+'   ·   Scroll to zoom   ·   Select a factor to highlight it   ·   Hover over a point for coordinates'
+for(let o of panels){
+let d=o.data,f=o.el.querySelector('.foot');f.replaceChildren();o.el.querySelector('.muted').textContent=d.n+(d.n==1?' plane':' planes')
+if(mode==3){let s=document.createElement('select');s.setAttribute('aria-label','Line at infinity');d.names.forEach((n,i)=>s.add(new Option('∞  H'+(i+1)+'  '+n,i)));s.selectedIndex=o.inf;s.onchange=()=>{o.inf=+s.value;if(linked)for(let p of panels)if(p.data.n>o.inf)p.inf=o.inf;refresh()};f.append(s)}
+;['All',...d.names].forEach((n,k)=>{let b=document.createElement('button'),i=k-1;b.textContent=k||'All';b.title=k?n+' = 0':'Show all';b.style.color=i<0?'#31415b':color(i);if(selected==i){b.style.background=i<0?'#213e69':color(i);b.style.color='white'}b.onclick=()=>{selected=selected==i?-1:i;refresh()};f.append(b)})
+status(o)
+$('lists').children[o.i]?.remove()
+}
+let [a,b]=panels.map(p=>p.data),ms=[...new Set([...a.P,...b.P].map(p=>p.m))].sort((a,b)=>a-b)
+$('stats').innerHTML='<tr><th>Form</th><th>Planes</th>'+ms.map(m=>'<th style="color:'+mark(m)+'">'+(m==2?'Double':m==3?'Triple':m==4?'Quadruple':m+'-fold')+'</th>').join('')+'<th>ℝ³ chambers</th><th>ℝP² regions</th></tr>'+[a,b].map((d,i)=>'<tr><td><b>'+ 'fg'[i]+'</b></td><td>'+d.n+'</td>'+ms.map(m=>'<td>'+d.P.filter(p=>p.m==m).length+'</td>').join('')+'<td>'+2*d.r+'</td><td>'+d.r+'</td></tr>').join('')
+$('match').textContent=a.key==b.key?'Identical labeled incidences':a.n==b.n&&ms.every(m=>a.P.filter(p=>p.m==m).length==b.P.filter(p=>p.m==m).length)?'Same counts, different labeled incidences':'Different intersection counts'
+$('lists').innerHTML=[a,b].map((d,i)=>'<div><b>'+ 'fg'[i]+' · '+d.P.length+' points</b><br>'+d.P.map(p=>'['+p.k+'] &nbsp; H'+p.ids.join(', H')).join('<br>')+'</div>').join('')
+paint()
+}
+</script>
+<script>
+let scheduled=false
+function repaint(){if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint()})}}
+function change(fn){let p=panels[active];fn(p.v);if(linked)panels[1-active].v={...p.v};repaint()}
+function zoom(k){change(v=>v.z=Math.min(6,Math.max(.3,v.z*k)))}
+function reset(){for(let p of panels)p.v=home();paint()}
+for(let o of panels){
+let c=o.c,drag=null
+c.onpointerdown=e=>{active=o.i;c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];inspect(e)}
+function inspect(e){let h=o.hits.find(h=>Math.hypot(h.a-e.offsetX,h.b-e.offsetY)<10);status(o,h?.p)}
+c.onpointermove=e=>{if(!drag){inspect(e);return}
+let dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY]
+change(v=>{if(mode==3||e.shiftKey){v.x+=dx/c.clientWidth;v.y+=dy/c.clientHeight}else{v.a-=dx*.009;v.b+=dy*.009}})}
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null
+c.onpointerleave=()=>status(o)
+c.onwheel=e=>{e.preventDefault();active=o.i;zoom(Math.exp(-e.deltaY*.001))};c.ondblclick=reset
+c.onkeydown=e=>{active=o.i;if(e.key.startsWith('Arrow')){e.preventDefault();let dx=(e.key=='ArrowRight')-(e.key=='ArrowLeft'),dy=(e.key=='ArrowDown')-(e.key=='ArrowUp');change(v=>{if(mode==3){v.x+=dx*.05;v.y+=dy*.05}else{v.a+=dx*.1;v.b+=dy*.1}})}}
+}
+Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>{if(mode==3||i==3)for(let o of panels)o.v=home();mode=i;refresh()})
+$('link').onclick=()=>{linked=!linked;$('link').classList.toggle('on',linked);$('link').textContent=linked?'Linked views':'Independent';change(()=>{})}
+$('plus').onclick=()=>zoom(1.2);$('minus').onclick=()=>zoom(1/1.2);$('points').onchange=paint;$('reset').onclick=reset
+$('examples').onchange=e=>{let i=e.target.selectedIndex-1;if(i>=0)$('input').value=examples[i]??panels[1-editing].data.raw}
+$('cancel').onclick=()=>$('editor').close()
+$('apply').onclick=()=>{try{let d=parse($('input').value),o=panels[editing];o.data=d;o.inf=Math.min(o.inf,d.n-1);selected=-1;$('editor').close();refresh()}catch(e){$('error').textContent=e.message}}
+$('restore').onclick=()=>{panels.forEach((o,i)=>{o.data=parse(examples[i]);o.inf=1;o.v=home()});selected=-1;refresh()}
+window.onresize=repaint;refresh()
+</script></html>
+

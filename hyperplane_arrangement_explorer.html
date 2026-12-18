@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperplane Arrangement Explorer — R³, S², and RP²</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              950: '#070b14',
+              900: '#0b1120',
+              850: '#10182b',
+              800: '#162036',
+              700: '#22304d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #22304d; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    .viewport-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    .viewport-canvas:active { cursor: grabbing; }
+
+    .proj-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+    }
+
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-studio-950 text-slate-200 selection:bg-sky-500/30">
+
+  <!-- TOP NAVIGATION & GLOBAL CONTROLS -->
+  <header class="sticky top-0 z-30 bg-studio-900/95 backdrop-blur border-b border-studio-700/70 px-4 py-2.5">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Minimal Icon-Only Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0" aria-label="Logo">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+            <line x1="12" y1="2" x2="12" y2="22" />
+            <line x1="3" y1="7" x2="21" y2="17" />
+            <line x1="21" y1="7" x2="3" y2="17" />
+          </svg>
+        </div>
+
+        <!-- Preset Selector & Edit Button -->
+        <div class="flex items-center gap-1.5">
+          <select id="preset-select" class="bg-studio-950 border border-studio-700/80 text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:border-sky-500 max-w-[200px] sm:max-w-[260px] truncate">
+            <!-- Populated dynamically -->
+          </select>
+          <button id="btn-delete-preset" class="hidden px-2 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 text-xs transition" title="Delete custom preset">
+            ✕
+          </button>
+          <button id="btn-toggle-editor" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-medium transition flex items-center gap-1.5">
+            <span>Edit f &amp; g</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="flex items-center bg-studio-950 p-1 rounded-lg border border-studio-700/70 text-xs font-medium">
+        <button id="tab-compare" class="mode-tab px-3 py-1.5 rounded-md transition bg-sky-500/20 text-sky-300 border border-sky-500/40">
+          Compare f &amp; g
+        </button>
+        <button id="tab-f" class="mode-tab px-3 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200 border border-transparent">
+          Arrangement f
+        </button>
+        <button id="tab-g" class="mode-tab px-3 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200 border border-transparent">
+          Arrangement g
+        </button>
+      </div>
+
+      <!-- Global Visual Controls -->
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <label class="flex items-center gap-2 bg-studio-850 px-2.5 py-1.5 rounded-lg border border-studio-700/60">
+          <span class="text-slate-400">Opacity</span>
+          <input id="ctrl-opacity" type="range" min="0.05" max="0.85" step="0.05" value="0.32" class="w-16 sm:w-20" />
+          <span id="val-opacity" class="font-mono text-sky-300 w-8 text-right">32%</span>
+        </label>
+
+        <div class="flex items-center bg-studio-850 p-0.5 rounded-lg border border-studio-700/60">
+          <button id="btn-shape-disk" class="px-2 py-1 rounded-md bg-studio-700 text-white font-medium transition">Disks</button>
+          <button id="btn-shape-square" class="px-2 py-1 rounded-md text-slate-400 hover:text-white transition">Squares</button>
+        </div>
+
+        <div class="flex items-center bg-studio-850 p-0.5 rounded-lg border border-studio-700/60">
+          <button id="btn-cam-persp" class="px-2 py-1 rounded-md bg-studio-700 text-white font-medium transition">Persp</button>
+          <button id="btn-cam-ortho" class="px-2 py-1 rounded-md text-slate-400 hover:text-white transition">Ortho</button>
+        </div>
+
+        <!-- Multiplicity Filters -->
+        <div class="flex items-center gap-2 bg-studio-850 px-2.5 py-1.5 rounded-lg border border-studio-700/60">
+          <span class="text-slate-400 hidden sm:inline">Flats:</span>
+          <label class="flex items-center gap-1 cursor-pointer" title="Double intersections (m=2)">
+            <input id="filt-m2" type="checkbox" checked class="rounded accent-sky-400" />
+            <span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span>
+            <span class="font-mono text-[11px]">2</span>
+          </label>
+          <label class="flex items-center gap-1 cursor-pointer" title="Triple intersections (m=3)">
+            <input id="filt-m3" type="checkbox" checked class="rounded accent-pink-500" />
+            <span class="w-2 h-2 rounded-full bg-pink-500 inline-block"></span>
+            <span class="font-mono text-[11px]">3</span>
+          </label>
+          <label class="flex items-center gap-1 cursor-pointer" title="Quadruple+ intersections (m>=4)">
+            <input id="filt-m4" type="checkbox" checked class="rounded accent-amber-400" />
+            <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+            <span class="font-mono text-[11px]">4+</span>
+          </label>
+        </div>
+
+        <button id="btn-reset-all" class="px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-slate-200 transition font-medium">
+          Reset Views
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- COLLAPSIBLE CUSTOM ARRANGEMENT EDITOR DRAWER -->
+  <section id="editor-drawer" class="hidden bg-studio-900/95 border-b border-studio-700/80 px-4 py-4 shadow-xl">
+    <div class="max-w-[1800px] mx-auto flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-slate-300">
+          <span class="font-semibold text-white">Custom Arrangements:</span>
+          Enter factored polynomials like <span class="font-mono text-sky-300">x(x-y)(x+y+2z)</span> or comma/newline-separated equations like <span class="font-mono text-sky-300">2x - y = 2z, y + z = 0</span>.
+        </div>
+        <button id="btn-close-editor" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-studio-800 border border-studio-700">
+          Close
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Arrangement f input -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="input-f" class="font-semibold text-sky-300 font-mono">Arrangement f</label>
+            <span id="status-f" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+          <textarea id="input-f" rows="3" spellcheck="false" class="w-full bg-studio-950 border border-studio-700 focus:border-sky-500 rounded-lg p-2.5 text-xs font-mono text-slate-100 focus:outline-none resize-y"></textarea>
+        </div>
+
+        <!-- Arrangement g input -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="input-g" class="font-semibold text-emerald-300 font-mono">Arrangement g</label>
+            <span id="status-g" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+          <textarea id="input-g" rows="3" spellcheck="false" class="w-full bg-studio-950 border border-studio-700 focus:border-emerald-500 rounded-lg p-2.5 text-xs font-mono text-slate-100 focus:outline-none resize-y"></textarea>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="input-preset-name" type="text" placeholder="Optional preset name..." class="bg-studio-950 border border-studio-700 focus:border-sky-500 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none w-52" />
+          <button id="btn-save-preset" class="px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-600 text-slate-200 text-xs font-medium transition">
+            Save as Preset
+          </button>
+          <span id="preset-msg" class="text-xs font-mono text-emerald-400"></span>
+        </div>
+
+        <button id="btn-apply-custom" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-studio-950 font-semibold text-xs shadow-lg shadow-sky-500/20 transition">
+          Compare / Apply
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 max-w-[1800px] w-full mx-auto flex flex-col lg:flex-row gap-4 p-4">
+
+    <!-- LEFT SIDEBAR: PLANE INSPECTOR & SELECTED POINT -->
+    <aside class="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-4">
+
+      <!-- Selected Point / Flat Inspector -->
+      <div class="bg-studio-900 border border-studio-700/70 rounded-xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Rank-2 Flat Inspector</h2>
+          <button id="btn-clear-selection" class="text-[11px] text-sky-400 hover:text-sky-300 hidden">Clear</button>
+        </div>
+        <div id="point-inspector-body" class="text-xs text-slate-400 leading-relaxed">
+          Hover or click any intersection point in an <span class="font-mono text-slate-300">ℝℙ²</span> view to inspect its exact homogeneous coordinates <span class="font-mono text-slate-300">[x : y : z]</span> and highlight its incident planes across all views.
+        </div>
+      </div>
+
+      <!-- Plane List Panel -->
+      <div class="bg-studio-900 border border-studio-700/70 rounded-xl p-3.5 shadow-lg flex-1 flex flex-col min-h-[320px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Hyperplanes</h2>
+          <div class="flex items-center gap-1 bg-studio-950 p-0.5 rounded-md border border-studio-700/60 text-[11px]">
+            <button id="sidebar-tab-f" class="px-2 py-0.5 rounded bg-studio-700 text-white font-mono">f (9)</button>
+            <button id="sidebar-tab-g" class="px-2 py-0.5 rounded text-slate-400 hover:text-white font-mono">g (9)</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2 pb-2 border-b border-studio-800">
+          <span>Hover to highlight · Click to isolate</span>
+          <button id="btn-show-all-planes" class="text-sky-400 hover:text-sky-300">Show All</button>
+        </div>
+        <div id="plane-list-container" class="space-y-1.5 overflow-y-auto pr-1 flex-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT MAIN AREA: VISUALIZATION PANELS + COMBINATORIAL TABLE -->
+    <main class="flex-1 flex flex-col gap-4 min-w-0">
+
+      <!-- Arrangements Grid (2 columns in Compare mode, 1 column in Focus mode) -->
+      <div id="arrangements-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+        <!-- ARRANGEMENT F COLUMN -->
+        <section id="col-f" class="flex flex-col gap-3 bg-studio-900/60 border border-studio-700/60 rounded-xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-studio-800">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-xs border border-sky-500/30">f</span>
+                Arrangement f
+              </h2>
+              <p id="formula-f" class="text-[11px] font-mono text-slate-400 mt-0.5 break-all">
+                (y−z)(y+2z)(2y+z)(x−2y−z)(x−y−2z)(x−y+z)(x+y−z)(x+y+2z)(2x−y−2z) = 0
+              </p>
+            </div>
+          </div>
+
+          <!-- Views Grid for f -->
+          <div id="views-grid-f" class="grid grid-cols-1 gap-3">
+            <!-- 1. R^3 View -->
+            <div class="bg-studio-950 border border-studio-700/70 rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 bg-studio-900/90 border-b border-studio-800 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-200">1. Interactive 3D View in ℝ³</span>
+                <span class="text-[11px] text-slate-400 font-mono">Drag to orbit · Scroll to zoom</span>
+              </div>
+              <div class="relative h-[300px] sm:h-[330px] w-full">
+                <canvas id="canvas-r3-f" class="viewport-canvas"></canvas>
+                <div class="absolute bottom-2 left-2 pointer-events-none flex items-center gap-2 text-[10px] font-mono bg-studio-950/75 px-2 py-1 rounded border border-studio-700/50">
+                  <span class="text-rose-400">X</span>
+                  <span class="text-emerald-400">Y</span>
+                  <span class="text-sky-400">Z</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. S^2 View -->
+            <div class="bg-studio-950 border border-studio-700/70 rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 bg-studio-900/90 border-b border-studio-800 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-200">2. Unit Sphere S² Great Circles</span>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                  <input id="sphere-shell-f" type="checkbox" checked class="rounded accent-sky-400" />
+                  Sphere shell
+                </label>
+              </div>
+              <div class="relative h-[300px] sm:h-[330px] w-full">
+                <canvas id="canvas-s2-f" class="viewport-canvas"></canvas>
+                <div class="absolute bottom-2 left-2 pointer-events-none text-[10px] font-mono text-slate-400 bg-studio-950/75 px-2 py-1 rounded border border-studio-700/50">
+                  Antipodal vertices ±v ∈ S²
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. RP^2 Projective View -->
+            <div class="bg-studio-950 border border-studio-700/70 rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 bg-studio-900/90 border-b border-studio-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-slate-200">3. Projective View in ℝℙ²</span>
+                <div class="flex items-center gap-1.5">
+                  <select id="proj-mode-f" class="bg-studio-850 border border-studio-700 text-slate-200 rounded px-2 py-0.5 text-[11px] font-mono focus:outline-none focus:border-sky-500">
+                    <option value="disk">ℝℙ² Disk Model</option>
+                    <option value="z1">Affine Chart (z = 1)</option>
+                    <option value="x1">Affine Chart (x = 1)</option>
+                    <option value="y1">Affine Chart (y = 1)</option>
+                  </select>
+                  <button id="proj-reset-f" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[11px] text-slate-300 border border-studio-700">Reset</button>
+                </div>
+              </div>
+              <div class="relative h-[320px] sm:h-[350px] w-full bg-studio-950">
+                <svg id="svg-rp2-f" class="proj-svg" viewBox="-1.25 -1.25 2.5 2.5"></svg>
+                <div id="proj-badge-f" class="absolute top-2 left-2 pointer-events-none text-[10px] font-mono text-amber-300 bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded hidden"></div>
+                <div id="proj-hint-f" class="absolute bottom-2 left-2 pointer-events-none text-[10px] font-mono text-slate-400 bg-studio-950/80 px-2 py-0.5 rounded border border-studio-700/50">
+                  Drag to rotate projection pole · Click points to inspect
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ARRANGEMENT G COLUMN -->
+        <section id="col-g" class="flex flex-col gap-3 bg-studio-900/60 border border-studio-700/60 rounded-xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-studio-800">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs border border-emerald-500/30">g</span>
+                Arrangement g
+              </h2>
+              <p id="formula-g" class="text-[11px] font-mono text-slate-400 mt-0.5 break-all">
+                x(x−y)(x+y)(x−y−z)(y+z)z(x−z)(x+y+2z)(x−2y−z) = 0
+              </p>
+            </div>
+          </div>
+
+          <!-- Views Grid for g -->
+          <div id="views-grid-g" class="grid grid-cols-1 gap-3">
+            <!-- 1. R^3 View -->
+            <div class="bg-studio-950 border border-studio-700/70 rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 bg-studio-900/90 border-b border-studio-800 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-200">1. Interactive 3D View in ℝ³</span>
+                <span class="text-[11px] text-slate-400 font-mono">Drag to orbit · Scroll to zoom</span>
+              </div>
+              <div class="relative h-[300px] sm:h-[330px] w-full">
+                <canvas id="canvas-r3-g" class="viewport-canvas"></canvas>
+                <div class="absolute bottom-2 left-2 pointer-events-none flex items-center gap-2 text-[10px] font-mono bg-studio-950/75 px-2 py-1 rounded border border-studio-700/50">
+                  <span class="text-rose-400">X</span>
+                  <span class="text-emerald-400">Y</span>
+                  <span class="text-sky-400">Z</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. S^2 View -->
+            <div class="bg-studio-950 border border-studio-700/70 rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 bg-studio-900/90 border-b border-studio-800 flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-200">2. Unit Sphere S² Great Circles</span>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                  <input id="sphere-shell-g" type="checkbox" checked class="rounded accent-sky-400" />
+                  Sphere shell
+                </label>
+              </div>
+              <div class="relative h-[300px] sm:h-[330px] w-full">
+                <canvas id="canvas-s2-g" class="viewport-canvas"></canvas>
+                <div class="absolute bottom-2 left-2 pointer-events-none text-[10px] font-mono text-slate-400 bg-studio-950/75 px-2 py-1 rounded border border-studio-700/50">
+                  Antipodal vertices ±v ∈ S²
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. RP^2 Projective View -->
+            <div class="bg-studio-950 border border-studio-700/70 rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 bg-studio-900/90 border-b border-studio-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-slate-200">3. Projective View in ℝℙ²</span>
+                <div class="flex items-center gap-1.5">
+                  <select id="proj-mode-g" class="bg-studio-850 border border-studio-700 text-slate-200 rounded px-2 py-0.5 text-[11px] font-mono focus:outline-none focus:border-sky-500">
+                    <option value="disk">ℝℙ² Disk Model</option>
+                    <option value="z1">Affine Chart (z = 1)</option>
+                    <option value="x1">Affine Chart (x = 1)</option>
+                    <option value="y1">Affine Chart (y = 1)</option>
+                  </select>
+                  <button id="proj-reset-g" class="px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[11px] text-slate-300 border border-studio-700">Reset</button>
+                </div>
+              </div>
+              <div class="relative h-[320px] sm:h-[350px] w-full bg-studio-950">
+                <svg id="svg-rp2-g" class="proj-svg" viewBox="-1.25 -1.25 2.5 2.5"></svg>
+                <div id="proj-badge-g" class="absolute top-2 left-2 pointer-events-none text-[10px] font-mono text-amber-300 bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded hidden"></div>
+                <div id="proj-hint-g" class="absolute bottom-2 left-2 pointer-events-none text-[10px] font-mono text-slate-400 bg-studio-950/80 px-2 py-0.5 rounded border border-studio-700/50">
+                  Drag to rotate projection pole · Click points to inspect
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- COMBINATORIAL INVARIANTS COMPARISON TABLE -->
+      <section class="bg-studio-900 border border-studio-700/70 rounded-xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Combinatorial Invariants &amp; Characteristic Polynomial</h2>
+            <p class="text-xs text-slate-400">Computed directly from exact integer cross-products of plane normal vectors</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Double (t₂)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> Triple (t₃)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Quadruple+ (t₄+)</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs font-mono">
+            <thead>
+              <tr class="border-b border-studio-700 text-slate-400">
+                <th class="py-2 pr-4 font-sans font-semibold">Invariant</th>
+                <th class="py-2 px-4 text-sky-300">Arrangement f</th>
+                <th class="py-2 px-4 text-emerald-300">Arrangement g</th>
+              </tr>
+            </thead>
+            <tbody id="combinatorial-tbody" class="divide-y divide-studio-800/80">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FLOATING TOOLTIP FOR SVG HOVER -->
+  <div id="floating-tooltip" class="fixed z-50 pointer-events-none hidden bg-studio-900/95 border border-studio-600 text-slate-100 rounded-lg px-3 py-2 text-xs shadow-2xl backdrop-blur max-w-xs"></div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. EXACT MATHEMATICAL ENGINE, PRESETS & LINEAR EQUATION / POLYNOMIAL PARSER
+ * ============================================================================
+ */
+const PLANE_PALETTE = [
+  '#38bdf8', // Sky
+  '#f472b6', // Pink
+  '#34d399', // Emerald
+  '#fbbf24', // Amber
+  '#a78bfa', // Violet
+  '#fb7185', // Rose
+  '#2dd4bf', // Teal
+  '#fb923c', // Orange
+  '#818cf8'  // Indigo
+];
+
+function getPlaneColor(idx) {
+  if (idx < PLANE_PALETTE.length) return PLANE_PALETTE[idx];
+  const hue = Math.round(((idx * 137.508) + 20) % 360);
+  return `hsl(${hue}, 82%, 66%)`;
+}
+
+const BUILTIN_PRESETS = [
+  {
+    id: 'default-orig',
+    name: 'Default: Original f vs g (n=9)',
+    f: '(y-z)(y+2z)(2y+z)(x-2y-z)(x-y-2z)(x-y+z)(x+y-z)(x+y+2z)(2x-y-2z)',
+    g: 'x(x-y)(x+y)(x-y-z)(y+z)z(x-z)(x+y+2z)(x-2y-z)'
+  },
+  {
+    id: 'braid-coxeter',
+    name: 'Braid A₃ (n=6) vs Coxeter B₃ (n=9)',
+    f: 'x y z (x-y)(x-z)(y-z)',
+    g: 'x y z (x-y)(x+y)(x-z)(x+z)(y-z)(y+z)'
+  },
+  {
+    id: 'nonfano-pappus',
+    name: 'Non-Fano (n=7) vs Pappus-like (n=9)',
+    f: 'x y z (x-y)(x-z)(y-z)(x+y+z)',
+    g: 'x y z (x-y)(y-z)(x-z)(x+y-z)(x-y+z)(x+y+z)'
+  }
+];
+
+const STORAGE_KEY = 'hyperplane_explorer_custom_presets_v1';
+
+function loadCustomPresets() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomPresets(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function gcd(a, b) {
+  a = Math.abs(Math.round(a));
+  b = Math.abs(Math.round(b));
+  while (b !== 0) {
+    const t = b;
+    b = a % b;
+    a = t;
+  }
+  return a;
+}
+
+function gcd3(a, b, c) {
+  return gcd(gcd(a, b), c);
+}
+
+function cross(u, v) {
+  return [
+    u[1] * v[2] - u[2] * v[1],
+    u[2] * v[0] - u[0] * v[2],
+    u[0] * v[1] - u[1] * v[0]
+  ];
+}
+
+function dot(u, v) {
+  return u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+}
+
+function norm(v) {
+  return Math.hypot(v[0], v[1], v[2]);
+}
+
+function normalize(v) {
+  const len = norm(v);
+  return len === 0 ? [0, 0, 0] : [v[0] / len, v[1] / len, v[2] / len];
+}
+
+/**
+ * Attempt to scale a 3-vector to clean small integers; otherwise return rounded floats.
+ */
+function canonicalizeVec(v) {
+  const len = norm(v);
+  if (len < 1e-9) return null;
+  let [x, y, z] = [v[0], v[1], v[2]];
+
+  // Make first significant non-zero entry positive
+  const eps = 1e-7 * len;
+  if (x < -eps || (Math.abs(x) <= eps && y < -eps) || (Math.abs(x) <= eps && Math.abs(y) <= eps && z < -eps)) {
+    x = -x; y = -y; z = -z;
+  }
+
+  // Try scaling by small denominators to recover exact integers
+  const maxAbs = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  const nx = x / maxAbs, ny = y / maxAbs, nz = z / maxAbs;
+  for (let d = 1; d <= 60; d++) {
+    const rx = Math.round(nx * d), ry = Math.round(ny * d), rz = Math.round(nz * d);
+    if (Math.abs(nx * d - rx) < 1e-5 && Math.abs(ny * d - ry) < 1e-5 && Math.abs(nz * d - rz) < 1e-5) {
+      const g = gcd3(rx, ry, rz);
+      if (g > 0) return [rx / g, ry / g, rz / g];
+    }
+  }
+  return [Number(nx.toFixed(3)), Number(ny.toFixed(3)), Number(nz.toFixed(3))];
+}
+
+function formatLinearForm(n) {
+  const vars = ['x', 'y', 'z'];
+  let out = '';
+  for (let i = 0; i < 3; i++) {
+    const c = n[i];
+    if (Math.abs(c) < 1e-9) continue;
+    const sign = c < 0 ? '−' : '+';
+    const absC = Math.abs(c);
+    const coeffStr = Math.abs(absC - 1) < 1e-9 ? '' : (Number.isInteger(absC) ? String(absC) : absC.toFixed(2).replace(/\.?0+$/, ''));
+    if (out === '') {
+      out += (c < 0 ? '−' : '') + coeffStr + vars[i];
+    } else {
+      out += ` ${sign} ${coeffStr}${vars[i]}`;
+    }
+  }
+  return (out || '0') + ' = 0';
+}
+
+function formatFactor(n) {
+  return formatLinearForm(n).replace(' = 0', '');
+}
+
+/**
+ * Parse a single linear side like "2x - 1/2 y + 0.5z" into { a, b, c, constTerm, error }.
+ */
+function parseLinearSide(expr) {
+  let s = expr.replace(/\s+/g, '').replace(/[−–—]/g, '-').replace(/\*/g, '');
+  if (!s) return { a: 0, b: 0, c: 0, constTerm: 0 };
+  if (/[a-zA-Z]{2,}|\^/.test(s)) {
+    return { error: `Nonlinear term in "${expr.trim()}"` };
+  }
+  if (/[^0-9a-zA-Z+\-./]/.test(s)) {
+    return { error: `Invalid character in "${expr.trim()}"` };
+  }
+  if (/[a-wA-W]/.test(s)) {
+    return { error: `Only variables x, y, z are supported ("${expr.trim()}")` };
+  }
+
+  // Tokenize into signed terms
+  const terms = s.match(/[+\-]?[^+\-]+/g);
+  if (!terms) return { error: `Cannot parse "${expr.trim()}"` };
+
+  let a = 0, b = 0, c = 0, constTerm = 0;
+  for (const rawTerm of terms) {
+    const m = rawTerm.match(/^([+\-]?(?:\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)?)([xyz])?$/i);
+    if (!m) return { error: `Invalid term "${rawTerm}"` };
+    const coeffRaw = m[1];
+    const variable = m[2] ? m[2].toLowerCase() : null;
+
+    let val;
+    if (!coeffRaw || coeffRaw === '+') val = 1;
+    else if (coeffRaw === '-') val = -1;
+    else if (coeffRaw.includes('/')) {
+      const [num, den] = coeffRaw.split('/').map(Number);
+      if (!den) return { error: `Division by zero in "${rawTerm}"` };
+      val = num / den;
+    } else {
+      val = Number(coeffRaw);
+    }
+
+    if (Number.isNaN(val)) return { error: `Invalid number "${rawTerm}"` };
+    if (variable === 'x') a += val;
+    else if (variable === 'y') b += val;
+    else if (variable === 'z') c += val;
+    else constTerm += val;
+  }
+
+  return { a, b, c, constTerm };
+}
+
+/**
+ * Parse a user input string (factored polynomial OR comma/newline-separated equations)
+ * into an array of deduplicated planes: [{ label, normal }].
+ */
+function parseArrangementInput(rawText) {
+  const cleaned = rawText.replace(/[−–—]/g, '-').trim();
+  if (!cleaned) return { planes: [], warnings: ['Input is empty.'] };
+
+  const warnings = [];
+  const rawFactors = [];
+
+  // Decide whether input is factored polynomial style vs separated list
+  const hasDelimiters = /[\n,;]/.test(cleaned);
+  if (hasDelimiters) {
+    const parts = cleaned.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      // Strip optional outer parens if someone wrote "(x-y), (y+z)"
+      const stripped = part.replace(/^\((.*)\)$/, '$1').trim();
+      if (stripped) rawFactors.push(stripped);
+    }
+  } else if (cleaned.includes('=')) {
+    rawFactors.push(cleaned);
+  } else {
+    // Factored polynomial mode: extract parenthesized groups and standalone x, y, z outside parens
+    let i = 0;
+    const str = cleaned;
+    while (i < str.length) {
+      const ch = str[i];
+      if (ch === ' ' || ch === '\t' || ch === '*') { i++; continue; }
+      if (ch === '(') {
+        let depth = 1, j = i + 1;
+        while (j < str.length && depth > 0) {
+          if (str[j] === '(') depth++;
+          else if (str[j] === ')') depth--;
+          j++;
+        }
+        if (depth !== 0) {
+          warnings.push('Unmatched parenthesis detected.');
+          break;
+        }
+        const inner = str.slice(i + 1, j - 1).trim();
+        if (inner) rawFactors.push(inner);
+        i = j;
+      } else if (/[xyzXYZ]/.test(ch)) {
+        // Standalone variable factor like x, y, z outside parentheses
+        rawFactors.push(ch.toLowerCase());
+        i++;
+      } else if (/[+\-0-9.]/.test(ch)) {
+        // Ignore leading scalar multiplier if followed by '(' or variable, otherwise parse as single linear form
+        if (!cleaned.includes('(')) {
+          rawFactors.push(cleaned);
+          break;
+        }
+        i++;
+      } else {
+        warnings.push(`Ignored unexpected character "${ch}".`);
+        i++;
+      }
+    }
+  }
+
+  const planes = [];
+  const seenUnits = [];
+
+  for (const factor of rawFactors) {
+    const eqParts = factor.split('=');
+    if (eqParts.length > 2) {
+      warnings.push(`Invalid equation "${factor}"`);
+      continue;
+    }
+    const lhs = parseLinearSide(eqParts[0]);
+    if (lhs.error) { warnings.push(lhs.error); continue; }
+
+    let rhs = { a: 0, b: 0, c: 0, constTerm: 0 };
+    if (eqParts.length === 2) {
+      rhs = parseLinearSide(eqParts[1]);
+      if (rhs.error) { warnings.push(rhs.error); continue; }
+    }
+
+    const a = lhs.a - rhs.a;
+    const b = lhs.b - rhs.b;
+    const c = lhs.c - rhs.c;
+    const constTerm = lhs.constTerm - rhs.constTerm;
+
+    if (Math.abs(constTerm) > 1e-7) {
+      warnings.push(`Non-central constant term ignored in "${factor}" (must pass through origin).`);
+      continue;
+    }
+
+    const canon = canonicalizeVec([a, b, c]);
+    if (!canon) {
+      warnings.push(`Zero vector ignored in "${factor}".`);
+      continue;
+    }
+
+    // Deduplicate proportional hyperplanes
+    const u = normalize(canon);
+    const isDup = seenUnits.some(prev => Math.abs(Math.abs(dot(prev, u)) - 1) < 1e-6);
+    if (isDup) continue;
+
+    seenUnits.push(u);
+    planes.push({
+      label: formatLinearForm(canon),
+      factorLabel: formatFactor(canon),
+      normal: canon
+    });
+  }
+
+  return { planes, warnings };
+}
+
+/**
+ * Compute all rank-2 flats (1D lines in R^3 / points in RP^2) and exact combinatorial invariants.
+ */
+function computeArrangementData(id, name, parsedPlanes) {
+  const planes = parsedPlanes.map((p, idx) => ({
+    index: idx,
+    label: p.label,
+    factorLabel: p.factorLabel || p.label.replace(' = 0', ''),
+    normal: p.normal,
+    unitNormal: normalize(p.normal),
+    color: getPlaneColor(idx),
+    visible: true
+  }));
+
+  const n = planes.length;
+  const flats = [];
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const c = cross(planes[i].normal, planes[j].normal);
+      if (norm(c) < 1e-8) continue;
+      const uDir = normalize(c);
+
+      // Check if this 1D line already exists in flats
+      const existing = flats.find(fl => Math.abs(Math.abs(dot(fl.unitDir, uDir)) - 1) < 1e-6);
+      if (existing) continue;
+
+      const canon = canonicalizeVec(c);
+      const incident = [];
+      for (let k = 0; k < n; k++) {
+        if (Math.abs(dot(planes[k].unitNormal, uDir)) < 1e-6) {
+          incident.push(k);
+        }
+      }
+      flats.push({
+        key: canon.join(','),
+        coords: canon,
+        unitDir: normalize(canon),
+        planes: incident,
+        multiplicity: incident.length
+      });
+    }
+  }
+
+  flats.sort((a, b) => b.multiplicity - a.multiplicity);
+
+  // Determine rank of arrangement (0, 1, 2, or 3)
+  let rank = 0;
+  if (n === 1) rank = 1;
+  else if (n >= 2) {
+    rank = flats.length === 1 ? 2 : 3;
+  }
+
+  // Count multiplicities t_k
+  const multCounts = {};
+  let b2 = 0;
+  for (const fl of flats) {
+    multCounts[fl.multiplicity] = (multCounts[fl.multiplicity] || 0) + 1;
+    b2 += (fl.multiplicity - 1);
+  }
+
+  let b3 = 0;
+  let chambersR3 = 1;
+  let regionsRP2 = 1;
+  let chiStr = 't³';
+
+  if (rank === 1) {
+    b2 = 0; b3 = 0;
+    chambersR3 = 2;
+    regionsRP2 = 1;
+    chiStr = `t³ − t²`;
+  } else if (rank === 2) {
+    b3 = 0;
+    chambersR3 = 2 * n;
+    regionsRP2 = n;
+    chiStr = `t³ − ${n}t² + ${b2}t`;
+  } else if (rank === 3) {
+    b3 = b2 - n + 1;
+    chambersR3 = 1 + n + b2 + b3;
+    regionsRP2 = chambersR3 / 2;
+    chiStr = `t³ − ${n}t² + ${b2}t − ${b3}`;
+  }
+
+  return {
+    id,
+    name,
+    planes,
+    flats,
+    invariants: {
+      n,
+      rank,
+      totalFlats: flats.length,
+      multCounts,
+      b2,
+      b3,
+      chambersR3,
+      regionsRP2,
+      chiStr
+    }
+  };
+}
+
+const DATA = {
+  f: computeArrangementData('f', 'Arrangement f', parseArrangementInput(BUILTIN_PRESETS[0].f).planes),
+  g: computeArrangementData('g', 'Arrangement g', parseArrangementInput(BUILTIN_PRESETS[0].g).planes)
+};
+
+function getMultiplicityColor(m) {
+  if (m >= 4) return '#fbbf24'; // Amber/Gold
+  if (m === 3) return '#ec4899'; // Pink/Magenta
+  return '#38bdf8'; // Sky
+}
+
+/**
+ * ============================================================================
+ * 2. GLOBAL INTERACTION STATE
+ * ============================================================================
+ */
+const STATE = {
+  mode: 'compare', // 'compare' | 'f' | 'g'
+  sidebarArr: 'f', // 'f' | 'g'
+  planeOpacity: 0.32,
+  planeShape: 'disk', // 'disk' | 'square'
+  cameraType: 'persp', // 'persp' | 'ortho'
+  showMult: { m2: true, m3: true, m4: true },
+  hoveredPlane: { f: null, g: null },
+  isolatedPlane: { f: null, g: null },
+  selectedFlat: { f: null, g: null } // { arrId, flat }
+};
+
+function isMultVisible(m) {
+  if (m === 2) return STATE.showMult.m2;
+  if (m === 3) return STATE.showMult.m3;
+  return STATE.showMult.m4;
+}
+
+/**
+ * Determine highlight state for plane `idx` in arrangement `arrId`.
+ * Returns: 'normal' | 'highlight' | 'dim' | 'hidden'
+ */
+function getPlaneRenderState(arrId, idx) {
+  const plane = DATA[arrId].planes[idx];
+  if (!plane.visible) return 'hidden';
+
+  const selFlat = STATE.selectedFlat[arrId];
+  const iso = STATE.isolatedPlane[arrId];
+  const hov = STATE.hoveredPlane[arrId];
+
+  if (hov !== null) {
+    return hov === idx ? 'highlight' : 'dim';
+  }
+  if (selFlat !== null) {
+    return selFlat.planes.includes(idx) ? 'highlight' : 'dim';
+  }
+  if (iso !== null) {
+    return iso === idx ? 'highlight' : 'dim';
+  }
+  return 'normal';
+}
+
+/**
+ * ============================================================================
+ * 3. CUSTOM SMOOTH ORBIT CAMERA CONTROLLER (PERSPECTIVE + ORTHOGRAPHIC)
+ * ============================================================================
+ */
+class OrbitController {
+  constructor(canvas, initialRadius = 4.2, initialTheta = 0.78, initialPhi = 1.08) {
+    this.canvas = canvas;
+    this.defaultRadius = initialRadius;
+    this.defaultTheta = initialTheta;
+    this.defaultPhi = initialPhi;
+
+    this.radius = initialRadius;
+    this.theta = initialTheta; // azimuth
+    this.phi = initialPhi;     // polar angle
+
+    this.isDragging = false;
+    this.lastX = 0;
+    this.lastY = 0;
+    this.pinchDist = 0;
+
+    this.perspCam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    this.orthoCam = new THREE.OrthographicCamera(-2.2, 2.2, 2.2, -2.2, 0.1, 100);
+    this.updateCamera();
+    this.bindEvents();
+  }
+
+  reset() {
+    this.radius = this.defaultRadius;
+    this.theta = this.defaultTheta;
+    this.phi = this.defaultPhi;
+    this.updateCamera();
+  }
+
+  getActiveCamera() {
+    return STATE.cameraType === 'ortho' ? this.orthoCam : this.perspCam;
+  }
+
+  resize(width, height) {
+    const aspect = width / Math.max(height, 1);
+    this.perspCam.aspect = aspect;
+    this.perspCam.updateProjectionMatrix();
+
+    const frustum = this.radius * 0.55;
+    this.orthoCam.left = -frustum * aspect;
+    this.orthoCam.right = frustum * aspect;
+    this.orthoCam.top = frustum;
+    this.orthoCam.bottom = -frustum;
+    this.orthoCam.updateProjectionMatrix();
+  }
+
+  updateCamera() {
+    const sinPhi = Math.sin(this.phi);
+    const x = this.radius * sinPhi * Math.cos(this.theta);
+    const y = this.radius * sinPhi * Math.sin(this.theta);
+    const z = this.radius * Math.cos(this.phi);
+
+    // Math convention: Z is up!
+    this.perspCam.up.set(0, 0, 1);
+    this.perspCam.position.set(x, y, z);
+    this.perspCam.lookAt(0, 0, 0);
+
+    this.orthoCam.up.set(0, 0, 1);
+    this.orthoCam.position.set(x, y, z);
+    this.orthoCam.lookAt(0, 0, 0);
+
+    const w = this.canvas.clientWidth || 300;
+    const h = this.canvas.clientHeight || 300;
+    const aspect = w / Math.max(h, 1);
+    const frustum = this.radius * 0.52;
+    this.orthoCam.left = -frustum * aspect;
+    this.orthoCam.right = frustum * aspect;
+    this.orthoCam.top = frustum;
+    this.orthoCam.bottom = -frustum;
+    this.orthoCam.updateProjectionMatrix();
+  }
+
+  bindEvents() {
+    const el = this.canvas;
+
+    el.addEventListener('pointerdown', (e) => {
+      this.isDragging = true;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      el.setPointerCapture(e.pointerId);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!this.isDragging) return;
+      const dx = e.clientX - this.lastX;
+      const dy = e.clientY - this.lastY;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+
+      this.theta -= dx * 0.008;
+      this.phi = Math.max(0.08, Math.min(Math.PI - 0.08, this.phi - dy * 0.008));
+      this.updateCamera();
+    });
+
+    const endDrag = () => { this.isDragging = false; };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+
+    el.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 1.08 : 0.92;
+      this.radius = Math.max(1.8, Math.min(12.0, this.radius * factor));
+      this.updateCamera();
+    }, { passive: false });
+  }
+}
+
+/**
+ * ============================================================================
+ * 4. THREE.JS 3D VIEW IN R^3
+ * ============================================================================
+ */
+class R3View {
+  constructor(arrId, canvasId) {
+    this.arrId = arrId;
+    this.data = DATA[arrId];
+    this.canvas = document.getElementById(canvasId);
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scene = new THREE.Scene();
+    this.orbit = new OrbitController(this.canvas, 4.4, 0.72, 1.05);
+
+    this.dynamicGroup = new THREE.Group();
+    this.planeMeshes = [];
+    this.flatLines = [];
+
+    this.buildStaticScene();
+    this.rebuild();
+    this.resize();
+  }
+
+  buildStaticScene() {
+    // Soft lighting
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    dirLight.position.set(5, 5, 8);
+    this.scene.add(dirLight);
+
+    // Coordinate Axes (X: Rose, Y: Emerald, Z: Sky)
+    const axisLen = 1.95;
+    const makeAxis = (dir, color) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-dir[0]*axisLen, -dir[1]*axisLen, -dir[2]*axisLen),
+        new THREE.Vector3(dir[0]*axisLen, dir[1]*axisLen, dir[2]*axisLen)
+      ]);
+      const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 });
+      return new THREE.Line(geo, mat);
+    };
+    this.scene.add(makeAxis([1, 0, 0], 0xfb7185));
+    this.scene.add(makeAxis([0, 1, 0], 0x34d399));
+    this.scene.add(makeAxis([0, 0, 1], 0x38bdf8));
+
+    // Origin marker
+    const origGeo = new THREE.SphereGeometry(0.045, 16, 16);
+    const origMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    this.scene.add(new THREE.Mesh(origGeo, origMat));
+
+    // Shared geometries for disk vs square
+    this.diskGeo = new THREE.CircleGeometry(1.5, 64);
+    this.squareGeo = new THREE.PlaneGeometry(2.6, 2.6);
+
+    const diskPts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      diskPts.push(new THREE.Vector3(Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0));
+    }
+    this.diskBorderGeo = new THREE.BufferGeometry().setFromPoints(diskPts);
+    const s = 1.3;
+    this.squareBorderGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-s, -s, 0), new THREE.Vector3(s, -s, 0),
+      new THREE.Vector3(s, s, 0), new THREE.Vector3(-s, s, 0),
+      new THREE.Vector3(-s, -s, 0)
+    ]);
+
+    this.scene.add(this.dynamicGroup);
+  }
+
+  rebuild() {
+    this.data = DATA[this.arrId];
+    // Dispose old dynamic objects
+    while (this.dynamicGroup.children.length > 0) {
+      const child = this.dynamicGroup.children[0];
+      this.dynamicGroup.remove(child);
+    }
+    this.planeMeshes = [];
+    this.flatLines = [];
+
+    const zAxis = new THREE.Vector3(0, 0, 1);
+
+    // Create plane meshes
+    for (const p of this.data.planes) {
+      const group = new THREE.Group();
+      const nVec = new THREE.Vector3(...p.unitNormal);
+      const quat = new THREE.Quaternion().setFromUnitVectors(zAxis, nVec);
+      group.quaternion.copy(quat);
+
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(p.color),
+        transparent: true,
+        opacity: STATE.planeOpacity,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(this.diskGeo, mat);
+
+      const borderMat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(p.color),
+        transparent: true,
+        opacity: 0.85
+      });
+      const border = new THREE.Line(this.diskBorderGeo, borderMat);
+
+      group.add(mesh);
+      group.add(border);
+      this.dynamicGroup.add(group);
+      this.planeMeshes.push({ group, mesh, border, mat, borderMat, plane: p });
+    }
+
+    // Create 1D intersection lines (Rank-2 flats)
+    const lineLen = 1.62;
+    for (const fl of this.data.flats) {
+      const dir = new THREE.Vector3(...fl.unitDir);
+      const col = new THREE.Color(getMultiplicityColor(fl.multiplicity));
+      let obj;
+
+      if (fl.multiplicity >= 3) {
+        const radius = fl.multiplicity >= 4 ? 0.022 : 0.013;
+        const cylGeo = new THREE.CylinderGeometry(radius, radius, lineLen * 2, 10);
+        const cylMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.92 });
+        obj = new THREE.Mesh(cylGeo, cylMat);
+        obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      } else {
+        const geo = new THREE.BufferGeometry().setFromPoints([
+          dir.clone().multiplyScalar(-lineLen),
+          dir.clone().multiplyScalar(lineLen)
+        ]);
+        const mat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.45 });
+        obj = new THREE.Line(geo, mat);
+      }
+
+      this.dynamicGroup.add(obj);
+      this.flatLines.push({ obj, flat: fl });
+    }
+    this.syncState();
+  }
+
+  syncState() {
+    const isDisk = STATE.planeShape === 'disk';
+    for (const pm of this.planeMeshes) {
+      pm.mesh.geometry = isDisk ? this.diskGeo : this.squareGeo;
+      pm.border.geometry = isDisk ? this.diskBorderGeo : this.squareBorderGeo;
+
+      const rState = getPlaneRenderState(this.arrId, pm.plane.index);
+      if (rState === 'hidden') {
+        pm.group.visible = false;
+      } else {
+        pm.group.visible = true;
+        if (rState === 'highlight') {
+          pm.mat.opacity = Math.min(0.75, STATE.planeOpacity + 0.35);
+          pm.borderMat.opacity = 1.0;
+        } else if (rState === 'dim') {
+          pm.mat.opacity = Math.max(0.03, STATE.planeOpacity * 0.18);
+          pm.borderMat.opacity = 0.18;
+        } else {
+          pm.mat.opacity = STATE.planeOpacity;
+          pm.borderMat.opacity = 0.8;
+        }
+      }
+    }
+
+    const selFlat = STATE.selectedFlat[this.arrId];
+    for (const item of this.flatLines) {
+      const mVis = isMultVisible(item.flat.multiplicity);
+      // Show if multiplicity filter is on and at least 2 incident planes are visible
+      const visPlanes = item.flat.planes.filter(idx => this.data.planes[idx].visible).length;
+      const isSelected = selFlat && selFlat.key === item.flat.key;
+      item.obj.visible = (mVis && visPlanes >= 2) || isSelected;
+      if (item.obj.material) {
+        if (isSelected) {
+          item.obj.material.opacity = 1.0;
+        } else if (selFlat) {
+          item.obj.material.opacity = 0.15;
+        } else {
+          item.obj.material.opacity = item.flat.multiplicity >= 3 ? 0.92 : 0.42;
+        }
+      }
+    }
+  }
+
+  resize() {
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+    const w = parent.clientWidth;
+    const h = parent.clientHeight;
+    if (w === 0 || h === 0) return;
+    this.renderer.setSize(w, h, false);
+    this.orbit.resize(w, h);
+  }
+
+  render() {
+    if (this.canvas.offsetParent === null) return;
+    this.renderer.render(this.scene, this.orbit.getActiveCamera());
+  }
+}
+
+/**
+ * ============================================================================
+ * 5. THREE.JS UNIT SPHERE S^2 VIEW
+ * ============================================================================
+ */
+class S2View {
+  constructor(arrId, canvasId, shellCheckboxId) {
+    this.arrId = arrId;
+    this.data = DATA[arrId];
+    this.canvas = document.getElementById(canvasId);
+    this.shellCheckbox = document.getElementById(shellCheckboxId);
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scene = new THREE.Scene();
+    this.orbit = new OrbitController(this.canvas, 3.1, 0.72, 1.05);
+
+    this.dynamicGroup = new THREE.Group();
+    this.greatCircles = [];
+    this.vertexMeshes = [];
+    this.shellGroup = new THREE.Group();
+
+    this.buildStaticScene();
+    this.rebuild();
+    this.shellCheckbox.addEventListener('change', () => {
+      this.shellGroup.visible = this.shellCheckbox.checked;
+    });
+    this.resize();
+  }
+
+  buildStaticScene() {
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.6);
+    dl.position.set(4, 4, 6);
+    this.scene.add(dl);
+
+    // Translucent unit sphere shell
+    const sphereGeo = new THREE.SphereGeometry(0.992, 48, 32);
+    const sphereMat = new THREE.MeshPhongMaterial({
+      color: 0x1e293b,
+      transparent: true,
+      opacity: 0.38,
+      shininess: 60,
+      depthWrite: false
+    });
+    this.shellGroup.add(new THREE.Mesh(sphereGeo, sphereMat));
+
+    // Subtle wireframe grid on S^2
+    const wireGeo = new THREE.SphereGeometry(0.995, 18, 12);
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x475569,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.14
+    });
+    this.shellGroup.add(new THREE.Mesh(wireGeo, wireMat));
+    this.scene.add(this.shellGroup);
+
+    const circlePts = [];
+    const segs = 128;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      circlePts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+    }
+    this.baseCircleGeo = new THREE.BufferGeometry().setFromPoints(circlePts);
+    this.scene.add(this.dynamicGroup);
+  }
+
+  rebuild() {
+    this.data = DATA[this.arrId];
+    while (this.dynamicGroup.children.length > 0) {
+      this.dynamicGroup.remove(this.dynamicGroup.children[0]);
+    }
+    this.greatCircles = [];
+    this.vertexMeshes = [];
+
+    const zAxis = new THREE.Vector3(0, 0, 1);
+
+    for (const p of this.data.planes) {
+      const mat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(p.color),
+        transparent: true,
+        opacity: 0.9
+      });
+      const line = new THREE.Line(this.baseCircleGeo, mat);
+      const nVec = new THREE.Vector3(...p.unitNormal);
+      line.quaternion.setFromUnitVectors(zAxis, nVec);
+      this.dynamicGroup.add(line);
+      this.greatCircles.push({ line, mat, plane: p });
+    }
+
+    for (const fl of this.data.flats) {
+      const r = fl.multiplicity >= 4 ? 0.052 : (fl.multiplicity === 3 ? 0.038 : 0.025);
+      const geo = new THREE.SphereGeometry(r, 16, 16);
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(getMultiplicityColor(fl.multiplicity)),
+        transparent: true,
+        opacity: 0.95
+      });
+      const p1 = new THREE.Mesh(geo, mat);
+      const p2 = new THREE.Mesh(geo, mat);
+      p1.position.set(fl.unitDir[0], fl.unitDir[1], fl.unitDir[2]);
+      p2.position.set(-fl.unitDir[0], -fl.unitDir[1], -fl.unitDir[2]);
+
+      const group = new THREE.Group();
+      group.add(p1);
+      group.add(p2);
+      this.dynamicGroup.add(group);
+      this.vertexMeshes.push({ group, mat, flat: fl });
+    }
+    this.syncState();
+  }
+
+  syncState() {
+    for (const gc of this.greatCircles) {
+      const rState = getPlaneRenderState(this.arrId, gc.plane.index);
+      if (rState === 'hidden') {
+        gc.line.visible = false;
+      } else {
+        gc.line.visible = true;
+        gc.mat.opacity = rState === 'highlight' ? 1.0 : (rState === 'dim' ? 0.15 : 0.88);
+      }
+    }
+
+    const selFlat = STATE.selectedFlat[this.arrId];
+    for (const vm of this.vertexMeshes) {
+      const mVis = isMultVisible(vm.flat.multiplicity);
+      const visPlanes = vm.flat.planes.filter(idx => this.data.planes[idx].visible).length;
+      const isSelected = selFlat && selFlat.key === vm.flat.key;
+      vm.group.visible = (mVis && visPlanes >= 2) || isSelected;
+      vm.mat.opacity = isSelected ? 1.0 : (selFlat ? 0.2 : 0.95);
+    }
+  }
+
+  resize() {
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+    const w = parent.clientWidth;
+    const h = parent.clientHeight;
+    if (w === 0 || h === 0) return;
+    this.renderer.setSize(w, h, false);
+    this.orbit.resize(w, h);
+  }
+
+  render() {
+    if (this.canvas.offsetParent === null) return;
+    this.renderer.render(this.scene, this.orbit.getActiveCamera());
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. INTERACTIVE 2D PROJECTIVE VIEW IN RP^2 (DISK MODEL + AFFINE CHARTS)
+ * ============================================================================
+ */
+class RP2View {
+  constructor(arrId, svgId, modeSelectId, resetBtnId, badgeId, hintId) {
+    this.arrId = arrId;
+    this.data = DATA[arrId];
+    this.svg = document.getElementById(svgId);
+    this.modeSelect = document.getElementById(modeSelectId);
+    this.resetBtn = document.getElementById(resetBtnId);
+    this.badge = document.getElementById(badgeId);
+    this.hint = document.getElementById(hintId);
+
+    this.mode = 'disk'; // 'disk' | 'z1' | 'x1' | 'y1'
+
+    // Disk model projection pole orientation (yaw, pitch)
+    this.yaw = 0.45;
+    this.pitch = 0.55;
+
+    // Affine chart pan/zoom
+    this.panX = 0;
+    this.panY = 0;
+    this.zoom = 1.0;
+
+    this.isDragging = false;
+    this.lastX = 0;
+    this.lastY = 0;
+
+    this.bindEvents();
+    this.render();
+  }
+
+  reset() {
+    this.yaw = 0.45;
+    this.pitch = 0.55;
+    this.panX = 0;
+    this.panY = 0;
+    this.zoom = 1.0;
+    this.render();
+  }
+
+  bindEvents() {
+    this.modeSelect.addEventListener('change', () => {
+      this.mode = this.modeSelect.value;
+      this.panX = 0;
+      this.panY = 0;
+      this.zoom = 1.0;
+      this.hint.textContent = this.mode === 'disk'
+        ? 'Drag to rotate projection pole · Click points to inspect'
+        : 'Drag to pan · Scroll to zoom · Click points to inspect';
+      this.render();
+    });
+
+    this.resetBtn.addEventListener('click', () => this.reset());
+
+    this.svg.addEventListener('pointerdown', (e) => {
+      if (e.target.dataset && e.target.dataset.flatKey) return; // let point click handle it
+      this.isDragging = true;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      this.svg.setPointerCapture(e.pointerId);
+    });
+
+    this.svg.addEventListener('pointermove', (e) => {
+      if (!this.isDragging) return;
+      const dx = e.clientX - this.lastX;
+      const dy = e.clientY - this.lastY;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+
+      if (this.mode === 'disk') {
+        this.yaw -= dx * 0.01;
+        this.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, this.pitch + dy * 0.01));
+      } else {
+        const rect = this.svg.getBoundingClientRect();
+        const scale = (6.0 / this.zoom) / Math.min(rect.width, rect.height);
+        this.panX -= dx * scale;
+        this.panY += dy * scale;
+      }
+      this.render();
+    });
+
+    const endDrag = () => { this.isDragging = false; };
+    this.svg.addEventListener('pointerup', endDrag);
+    this.svg.addEventListener('pointercancel', endDrag);
+
+    this.svg.addEventListener('wheel', (e) => {
+      if (this.mode === 'disk') return;
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 0.9 : 1.11;
+      this.zoom = Math.max(0.25, Math.min(10.0, this.zoom * factor));
+      this.render();
+    }, { passive: false });
+  }
+
+  /**
+   * Build orthonormal basis (u, v, w) where w is the projection pole on S^2.
+   */
+  getPoleBasis() {
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const w = [cp * cy, cp * sy, sp];
+    // Up reference
+    const ref = [0, 0, 1];
+    let u = cross(ref, w);
+    if (norm(u) < 1e-6) u = [1, 0, 0];
+    else u = normalize(u);
+    const v = cross(w, u);
+    return { u, v, w };
+  }
+
+  render() {
+    this.data = DATA[this.arrId];
+    const ns = 'http://www.w3.org/2000/svg';
+    this.svg.innerHTML = '';
+    this.badge.classList.add('hidden');
+
+    if (this.mode === 'disk') {
+      this.renderDiskModel(ns);
+    } else {
+      this.renderAffineChart(ns);
+    }
+  }
+
+  renderDiskModel(ns) {
+    this.svg.setAttribute('viewBox', '-1.22 -1.22 2.44 2.44');
+    const { u, v, w } = this.getPoleBasis();
+
+    // Background disk
+    const bgCircle = document.createElementNS(ns, 'circle');
+    bgCircle.setAttribute('cx', '0');
+    bgCircle.setAttribute('cy', '0');
+    bgCircle.setAttribute('r', '1');
+    bgCircle.setAttribute('fill', '#0b1120');
+    bgCircle.setAttribute('stroke', '#334155');
+    bgCircle.setAttribute('stroke-width', '0.015');
+    this.svg.appendChild(bgCircle);
+
+    // Antipodal identification arrows on boundary
+    const arrowAngles = [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
+    for (const ang of arrowAngles) {
+      const r = 1.07;
+      const x1 = Math.cos(ang - 0.14) * r;
+      const y1 = -Math.sin(ang - 0.14) * r;
+      const x2 = Math.cos(ang + 0.14) * r;
+      const y2 = -Math.sin(ang + 0.14) * r;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M ${x1} ${y1} A ${r} ${r} 0 0 0 ${x2} ${y2}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', '#475569');
+      path.setAttribute('stroke-width', '0.012');
+      this.svg.appendChild(path);
+    }
+
+    // Draw great circles projected onto upper hemisphere (dot(p, w) >= 0)
+    for (const p of this.data.planes) {
+      const rState = getPlaneRenderState(this.arrId, p.index);
+      if (rState === 'hidden') continue;
+
+      const n = p.unitNormal;
+      // Basis (e1, e2) inside the plane n . x = 0
+      let e1 = cross(n, w);
+      if (norm(e1) < 1e-6) {
+        // Plane is orthogonal to pole w -> maps to boundary circle!
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', '0');
+        c.setAttribute('cy', '0');
+        c.setAttribute('r', '1');
+        c.setAttribute('fill', 'none');
+        c.setAttribute('stroke', p.color);
+        c.setAttribute('stroke-width', rState === 'highlight' ? '0.025' : '0.014');
+        c.setAttribute('opacity', rState === 'dim' ? '0.18' : '0.9');
+        this.svg.appendChild(c);
+        continue;
+      }
+      e1 = normalize(e1);
+      let e2 = cross(n, e1);
+      if (dot(e2, w) < 0) e2 = [-e2[0], -e2[1], -e2[2]];
+
+      // Sample t in [0, pi] so dot(p(t), w) >= 0
+      const pts = [];
+      const steps = 64;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI;
+        const ct = Math.cos(t), st = Math.sin(t);
+        const pt = [
+          ct * e1[0] + st * e2[0],
+          ct * e1[1] + st * e2[1],
+          ct * e1[2] + st * e2[2]
+        ];
+        const px = dot(pt, u);
+        const py = -dot(pt, v); // SVG y is downward
+        pts.push(`${px.toFixed(4)},${py.toFixed(4)}`);
+      }
+
+      const poly = document.createElementNS(ns, 'polyline');
+      poly.setAttribute('points', pts.join(' '));
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', p.color);
+      poly.setAttribute('stroke-width', rState === 'highlight' ? '0.026' : '0.014');
+      poly.setAttribute('opacity', rState === 'dim' ? '0.16' : '0.88');
+      poly.setAttribute('stroke-linecap', 'round');
+      this.svg.appendChild(poly);
+    }
+
+    // Draw intersection points
+    const selFlat = STATE.selectedFlat[this.arrId];
+    for (const fl of this.data.flats) {
+      const mVis = isMultVisible(fl.multiplicity);
+      const visPlanes = fl.planes.filter(idx => this.data.planes[idx].visible).length;
+      const isSelected = selFlat && selFlat.key === fl.key;
+      if ((!mVis || visPlanes < 2) && !isSelected) continue;
+
+      let d = fl.unitDir;
+      const dw = dot(d, w);
+      if (dw < 0) d = [-d[0], -d[1], -d[2]];
+
+      const drawPoint = (vec) => {
+        const px = dot(vec, u);
+        const py = -dot(vec, v);
+        this.appendInteractivePoint(ns, px, py, fl, isSelected, 1.0);
+      };
+
+      drawPoint(d);
+      // If very close to boundary, also show antipodal point on opposite rim
+      if (Math.abs(dw) < 0.03) {
+        drawPoint([-d[0], -d[1], -d[2]]);
+      }
+    }
+  }
+
+  renderAffineChart(ns) {
+    const halfSpan = 3.0 / this.zoom;
+    const minX = this.panX - halfSpan;
+    const minY = -this.panY - halfSpan;
+    const size = halfSpan * 2;
+    this.svg.setAttribute('viewBox', `${minX} ${minY} ${size} ${size}`);
+
+    const strokeScale = size / 2.5;
+
+    // Subtle coordinate grid
+    const gridGroup = document.createElementNS(ns, 'g');
+    gridGroup.setAttribute('stroke', '#1e293b');
+    gridGroup.setAttribute('stroke-width', (0.006 * strokeScale).toString());
+    for (let k = -10; k <= 10; k++) {
+      const l1 = document.createElementNS(ns, 'line');
+      l1.setAttribute('x1', k); l1.setAttribute('y1', -12);
+      l1.setAttribute('x2', k); l1.setAttribute('y2', 12);
+      gridGroup.appendChild(l1);
+      const l2 = document.createElementNS(ns, 'line');
+      l2.setAttribute('x1', -12); l2.setAttribute('y1', k);
+      l2.setAttribute('x2', 12); l2.setAttribute('y2', k);
+      gridGroup.appendChild(l2);
+    }
+    this.svg.appendChild(gridGroup);
+
+    // Axes
+    const ax1 = document.createElementNS(ns, 'line');
+    ax1.setAttribute('x1', -15); ax1.setAttribute('y1', 0);
+    ax1.setAttribute('x2', 15); ax1.setAttribute('y2', 0);
+    ax1.setAttribute('stroke', '#334155');
+    ax1.setAttribute('stroke-width', (0.01 * strokeScale).toString());
+    this.svg.appendChild(ax1);
+
+    const ax2 = document.createElementNS(ns, 'line');
+    ax2.setAttribute('x1', 0); ax2.setAttribute('y1', -15);
+    ax2.setAttribute('x2', 0); ax2.setAttribute('y2', 15);
+    ax2.setAttribute('stroke', '#334155');
+    ax2.setAttribute('stroke-width', (0.01 * strokeScale).toString());
+    this.svg.appendChild(ax2);
+
+    // Extract 2D line coefficients (A*u + B*v + C = 0) depending on chart
+    const getLineABC = (n) => {
+      if (this.mode === 'z1') return [n[0], n[1], n[2]]; // x, y, z=1
+      if (this.mode === 'x1') return [n[1], n[2], n[0]]; // y, z, x=1
+      return [n[0], n[2], n[1]];                         // x, z, y=1
+    };
+
+    const getPointUV = (coords) => {
+      if (this.mode === 'z1') return coords[2] === 0 ? null : [coords[0] / coords[2], coords[1] / coords[2]];
+      if (this.mode === 'x1') return coords[0] === 0 ? null : [coords[1] / coords[0], coords[2] / coords[0]];
+      return coords[1] === 0 ? null : [coords[0] / coords[1], coords[2] / coords[1]];
+    };
+
+    const infPlanes = [];
+
+    // Draw lines
+    for (const p of this.data.planes) {
+      const rState = getPlaneRenderState(this.arrId, p.index);
+      if (rState === 'hidden') continue;
+
+      const [A, B, C] = getLineABC(p.normal);
+      if (A === 0 && B === 0) {
+        infPlanes.push(p.label);
+        continue;
+      }
+
+      // Compute two endpoints far outside view
+      let x1, y1, x2, y2;
+      const R = 25;
+      if (Math.abs(B) >= Math.abs(A)) {
+        x1 = -R; y1 = -(A * x1 + C) / B;
+        x2 = R;  y2 = -(A * x2 + C) / B;
+      } else {
+        y1 = -R; x1 = -(B * y1 + C) / A;
+        y2 = R;  x2 = -(B * y2 + C) / A;
+      }
+
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', -y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', -y2);
+      line.setAttribute('stroke', p.color);
+      line.setAttribute('stroke-width', ((rState === 'highlight' ? 0.025 : 0.013) * strokeScale).toString());
+      line.setAttribute('opacity', rState === 'dim' ? '0.16' : '0.88');
+      this.svg.appendChild(line);
+    }
+
+    if (infPlanes.length > 0) {
+      this.badge.textContent = `Line at ∞: ${infPlanes.join(', ')}`;
+      this.badge.classList.remove('hidden');
+    }
+
+    // Draw finite intersection points
+    const selFlat = STATE.selectedFlat[this.arrId];
+    for (const fl of this.data.flats) {
+      const mVis = isMultVisible(fl.multiplicity);
+      const visPlanes = fl.planes.filter(idx => this.data.planes[idx].visible).length;
+      const isSelected = selFlat && selFlat.key === fl.key;
+      if ((!mVis || visPlanes < 2) && !isSelected) continue;
+
+      const uv = getPointUV(fl.coords);
+      if (!uv) continue; // point at infinity
+      this.appendInteractivePoint(ns, uv[0], -uv[1], fl, isSelected, strokeScale);
+    }
+  }
+
+  appendInteractivePoint(ns, cx, cy, fl, isSelected, scale) {
+    const baseR = fl.multiplicity >= 4 ? 0.048 : (fl.multiplicity === 3 ? 0.036 : 0.024);
+    const r = baseR * scale;
+    const col = getMultiplicityColor(fl.multiplicity);
+
+    const g = document.createElementNS(ns, 'g');
+    g.style.cursor = 'pointer';
+
+    if (isSelected) {
+      const halo = document.createElementNS(ns, 'circle');
+      halo.setAttribute('cx', cx);
+      halo.setAttribute('cy', cy);
+      halo.setAttribute('r', r * 1.85);
+      halo.setAttribute('fill', 'none');
+      halo.setAttribute('stroke', '#ffffff');
+      halo.setAttribute('stroke-width', 0.012 * scale);
+      g.appendChild(halo);
+    }
+
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', cx);
+    circle.setAttribute('cy', cy);
+    circle.setAttribute('r', r);
+    circle.setAttribute('fill', col);
+    circle.setAttribute('stroke', '#070b14');
+    circle.setAttribute('stroke-width', 0.008 * scale);
+    circle.dataset.flatKey = fl.key;
+    g.appendChild(circle);
+
+    g.addEventListener('pointerenter', (e) => showPointTooltip(e, this.arrId, fl));
+    g.addEventListener('pointermove', (e) => movePointTooltip(e));
+    g.addEventListener('pointerleave', () => hidePointTooltip());
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectFlat(this.arrId, fl);
+    });
+
+    this.svg.appendChild(g);
+  }
+}
+
+/**
+ * ============================================================================
+ * 7. UI BUILDERS: TOOLTIP, INSPECTOR, SIDEBAR, COMBINATORIAL TABLE
+ * ============================================================================
+ */
+const tooltipEl = document.getElementById('floating-tooltip');
+
+function showPointTooltip(e, arrId, fl) {
+  const planesHtml = fl.planes.map(idx => {
+    const p = DATA[arrId].planes[idx];
+    return `<div class="flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full shrink-0" style="background:${p.color}"></span>
+      <span class="font-mono text-[11px]">${p.label}</span>
+    </div>`;
+  }).join('');
+
+  tooltipEl.innerHTML = `
+    <div class="font-mono font-bold text-white mb-1">
+      [${fl.coords.join(' : ')}] <span class="text-[11px] font-normal px-1.5 py-0.5 rounded ml-1" style="background:${getMultiplicityColor(fl.multiplicity)}25; color:${getMultiplicityColor(fl.multiplicity)}">m = ${fl.multiplicity}</span>
+    </div>
+    <div class="space-y-0.5 text-slate-300">${planesHtml}</div>
+  `;
+  tooltipEl.classList.remove('hidden');
+  movePointTooltip(e);
+}
+
+function movePointTooltip(e) {
+  const pad = 14;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  if (x + 220 > window.innerWidth) x = e.clientX - 220;
+  if (y + 180 > window.innerHeight) y = e.clientY - 160;
+  tooltipEl.style.left = `${x}px`;
+  tooltipEl.style.top = `${y}px`;
+}
+
+function hidePointTooltip() {
+  tooltipEl.classList.add('hidden');
+}
+
+function selectFlat(arrId, fl) {
+  if (STATE.selectedFlat[arrId] && STATE.selectedFlat[arrId].key === fl.key) {
+    STATE.selectedFlat[arrId] = null;
+  } else {
+    STATE.selectedFlat[arrId] = fl;
+  }
+  updatePointInspector(arrId);
+  syncAllViews();
+}
+
+function updatePointInspector(activeArrId) {
+  const body = document.getElementById('point-inspector-body');
+  const clearBtn = document.getElementById('btn-clear-selection');
+  const fl = STATE.selectedFlat[activeArrId] || STATE.selectedFlat.f || STATE.selectedFlat.g;
+  const arrId = STATE.selectedFlat[activeArrId] ? activeArrId : (STATE.selectedFlat.f ? 'f' : 'g');
+
+  if (!fl) {
+    clearBtn.classList.add('hidden');
+    body.innerHTML = `Hover or click any intersection point in an <span class="font-mono text-slate-300">ℝℙ²</span> view to inspect its exact homogeneous coordinates <span class="font-mono text-slate-300">[x : y : z]</span> and highlight its incident planes across all views.`;
+    return;
+  }
+
+  clearBtn.classList.remove('hidden');
+  const multLabel = fl.multiplicity >= 4 ? 'Quadruple+ Point' : (fl.multiplicity === 3 ? 'Triple Point' : 'Double Point');
+  const planesHtml = fl.planes.map(idx => {
+    const p = DATA[arrId].planes[idx];
+    return `<li class="flex items-center gap-2 py-0.5">
+      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+      <span class="font-mono text-slate-200">${p.label}</span>
+    </li>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="font-mono text-sm font-bold text-white">[${fl.coords.join(' : ')}]</span>
+      <span class="text-[11px] font-mono px-2 py-0.5 rounded" style="background:${getMultiplicityColor(fl.multiplicity)}25; color:${getMultiplicityColor(fl.multiplicity)}">
+        ${arrId} · ${multLabel} (m=${fl.multiplicity})
+      </span>
+    </div>
+    <div class="text-[11px] text-slate-400 mb-1">Incident hyperplanes (${fl.planes.length}):</div>
+    <ul class="space-y-0.5 bg-studio-950/80 rounded-lg p-2 border border-studio-800">${planesHtml}</ul>
+  `;
+}
+
+function renderPlaneSidebar() {
+  const arrId = STATE.sidebarArr;
+  const container = document.getElementById('plane-list-container');
+  container.innerHTML = '';
+
+  const tabF = document.getElementById('sidebar-tab-f');
+  const tabG = document.getElementById('sidebar-tab-g');
+  tabF.textContent = `f (${DATA.f.planes.length})`;
+  tabG.textContent = `g (${DATA.g.planes.length})`;
+  tabF.className = arrId === 'f' ? 'px-2 py-0.5 rounded bg-studio-700 text-white font-mono' : 'px-2 py-0.5 rounded text-slate-400 hover:text-white font-mono';
+  tabG.className = arrId === 'g' ? 'px-2 py-0.5 rounded bg-studio-700 text-white font-mono' : 'px-2 py-0.5 rounded text-slate-400 hover:text-white font-mono';
+
+  for (const p of DATA[arrId].planes) {
+    const isIso = STATE.isolatedPlane[arrId] === p.index;
+    const row = document.createElement('div');
+    row.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition cursor-pointer ${
+      isIso
+        ? 'bg-sky-500/15 border-sky-500/50 text-white'
+        : 'bg-studio-950/60 border-studio-800/80 hover:border-studio-600 text-slate-300'
+    }`;
+
+    row.innerHTML = `
+      <div class="flex items-center gap-2 min-w-0">
+        <input type="checkbox" ${p.visible ? 'checked' : ''} class="plane-vis-cb rounded accent-sky-400 shrink-0" />
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+        <span class="font-mono truncate">${p.label}</span>
+      </div>
+      <span class="text-[10px] font-mono text-slate-500 shrink-0">H${p.index + 1}</span>
+    `;
+
+    const cb = row.querySelector('.plane-vis-cb');
+    cb.addEventListener('click', (e) => e.stopPropagation());
+    cb.addEventListener('change', () => {
+      p.visible = cb.checked;
+      syncAllViews();
+    });
+
+    row.addEventListener('mouseenter', () => {
+      STATE.hoveredPlane[arrId] = p.index;
+      syncAllViews();
+    });
+    row.addEventListener('mouseleave', () => {
+      STATE.hoveredPlane[arrId] = null;
+      syncAllViews();
+    });
+    row.addEventListener('click', () => {
+      STATE.isolatedPlane[arrId] = (STATE.isolatedPlane[arrId] === p.index) ? null : p.index;
+      renderPlaneSidebar();
+      syncAllViews();
+    });
+
+    container.appendChild(row);
+  }
+}
+
+function renderCombinatorialTable() {
+  const invF = DATA.f.invariants;
+  const invG = DATA.g.invariants;
+
+  const allMults = Array.from(new Set([
+    ...Object.keys(invF.multCounts).map(Number),
+    ...Object.keys(invG.multCounts).map(Number)
+  ])).sort((a, b) => a - b);
+
+  const rowClass = (a, b) => a === b ? '' : 'bg-amber-500/5';
+
+  const multRows = allMults.map(m => {
+    const label = m === 2 ? 'Double Points (t₂)' : (m === 3 ? 'Triple Points (t₃)' : `Multiplicity-${m} Points (t_${m})`);
+    const vf = invF.multCounts[m] || 0;
+    const vg = invG.multCounts[m] || 0;
+    return `
+      <tr class="${rowClass(vf, vg)}">
+        <td class="py-2 pr-4 font-sans text-slate-300">${label}</td>
+        <td class="py-2 px-4 text-slate-200">${vf}</td>
+        <td class="py-2 px-4 text-slate-200">${vg}</td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('combinatorial-tbody').innerHTML = `
+    <tr class="${rowClass(invF.n, invG.n)}">
+      <td class="py-2 pr-4 font-sans text-slate-300">Number of Hyperplanes (n)</td>
+      <td class="py-2 px-4 text-slate-200">${invF.n}</td>
+      <td class="py-2 px-4 text-slate-200">${invG.n}</td>
+    </tr>
+    <tr class="${rowClass(invF.totalFlats, invG.totalFlats)}">
+      <td class="py-2 pr-4 font-sans text-slate-300">Total Rank-2 Flats (Projective Points)</td>
+      <td class="py-2 px-4 text-slate-200">${invF.totalFlats}</td>
+      <td class="py-2 px-4 text-slate-200">${invG.totalFlats}</td>
+    </tr>
+    ${multRows}
+    <tr class="${rowClass(invF.chiStr, invG.chiStr)}">
+      <td class="py-2 pr-4 font-sans text-slate-300">Characteristic Polynomial χ(𝒜, t)</td>
+      <td class="py-2 px-4 text-sky-300 font-semibold">${invF.chiStr}</td>
+      <td class="py-2 px-4 text-emerald-300 font-semibold">${invG.chiStr}</td>
+    </tr>
+    <tr class="${rowClass(invF.chambersR3, invG.chambersR3)}">
+      <td class="py-2 pr-4 font-sans text-slate-300">Chambers in ℝ³ (|χ(−1)|)</td>
+      <td class="py-2 px-4 text-white font-semibold">${invF.chambersR3}</td>
+      <td class="py-2 px-4 text-white font-semibold">${invG.chambersR3}</td>
+    </tr>
+    <tr class="${rowClass(invF.regionsRP2, invG.regionsRP2)}">
+      <td class="py-2 pr-4 font-sans text-slate-300">Projective Regions in ℝℙ²</td>
+      <td class="py-2 px-4 text-slate-200">${invF.regionsRP2}</td>
+      <td class="py-2 px-4 text-slate-200">${invG.regionsRP2}</td>
+    </tr>
+  `;
+}
+
+/**
+ * ============================================================================
+ * 8. PRESETS, CUSTOM EDITOR & DYNAMIC REBUILD PIPELINE
+ * ============================================================================
+ */
+function populatePresetSelect(selectedId) {
+  const select = document.getElementById('preset-select');
+  const delBtn = document.getElementById('btn-delete-preset');
+  const custom = loadCustomPresets();
+  select.innerHTML = '';
+
+  const builtGroup = document.createElement('optgroup');
+  builtGroup.label = 'Built-in Presets';
+  for (const p of BUILTIN_PRESETS) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    builtGroup.appendChild(opt);
+  }
+  select.appendChild(builtGroup);
+
+  if (custom.length > 0) {
+    const custGroup = document.createElement('optgroup');
+    custGroup.label = 'Saved Custom Presets';
+    for (const p of custom) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      custGroup.appendChild(opt);
+    }
+    select.appendChild(custGroup);
+  }
+
+  if (selectedId) select.value = selectedId;
+  const isCustom = custom.some(p => p.id === select.value);
+  delBtn.classList.toggle('hidden', !isCustom);
+}
+
+function updateLiveParseStatus(arrId) {
+  const textarea = document.getElementById(`input-${arrId}`);
+  const statusEl = document.getElementById(`status-${arrId}`);
+  const parsed = parseArrangementInput(textarea.value);
+  if (parsed.planes.length === 0) {
+    statusEl.className = 'text-[11px] font-mono text-rose-400';
+    statusEl.textContent = parsed.warnings[0] || 'No valid hyperplanes';
+  } else if (parsed.warnings.length > 0) {
+    statusEl.className = 'text-[11px] font-mono text-amber-300';
+    statusEl.textContent = `${parsed.planes.length} planes (${parsed.warnings[0]})`;
+  } else {
+    statusEl.className = 'text-[11px] font-mono text-emerald-400';
+    statusEl.textContent = `✓ ${parsed.planes.length} distinct hyperplanes`;
+  }
+  return parsed;
+}
+
+function applyArrangements(fText, gText) {
+  const parsedF = parseArrangementInput(fText);
+  const parsedG = parseArrangementInput(gText);
+  if (parsedF.planes.length === 0 || parsedG.planes.length === 0) {
+    updateLiveParseStatus('f');
+    updateLiveParseStatus('g');
+    return false;
+  }
+
+  DATA.f = computeArrangementData('f', 'Arrangement f', parsedF.planes);
+  DATA.g = computeArrangementData('g', 'Arrangement g', parsedG.planes);
+
+  // Reset selections
+  STATE.hoveredPlane = { f: null, g: null };
+  STATE.isolatedPlane = { f: null, g: null };
+  STATE.selectedFlat = { f: null, g: null };
+
+  // Update formula displays
+  const fmtFormula = (planes) => planes.map(p => `(${p.factorLabel})`).join('') + ' = 0';
+  document.getElementById('formula-f').textContent = fmtFormula(DATA.f.planes);
+  document.getElementById('formula-g').textContent = fmtFormula(DATA.g.planes);
+
+  // Rebuild 3D & 2D views
+  VIEWS.r3f.rebuild();
+  VIEWS.s2f.rebuild();
+  VIEWS.rp2f.render();
+  VIEWS.r3g.rebuild();
+  VIEWS.s2g.rebuild();
+  VIEWS.rp2g.render();
+
+  updatePointInspector('f');
+  renderPlaneSidebar();
+  renderCombinatorialTable();
+  return true;
+}
+
+function loadPresetById(id) {
+  const all = [...BUILTIN_PRESETS, ...loadCustomPresets()];
+  const found = all.find(p => p.id === id);
+  if (!found) return;
+  document.getElementById('input-f').value = found.f;
+  document.getElementById('input-g').value = found.g;
+  updateLiveParseStatus('f');
+  updateLiveParseStatus('g');
+  applyArrangements(found.f, found.g);
+  const isCustom = loadCustomPresets().some(p => p.id === id);
+  document.getElementById('btn-delete-preset').classList.toggle('hidden', !isCustom);
+}
+
+/**
+ * ============================================================================
+ * 9. INITIALIZATION, EVENT WIRING & ANIMATION LOOP
+ * ============================================================================
+ */
+let VIEWS = {};
+
+function syncAllViews() {
+  Object.values(VIEWS).forEach(v => {
+    if (v.syncState) v.syncState();
+    if (v instanceof RP2View) v.render();
+  });
+}
+
+function resizeAllViews() {
+  Object.values(VIEWS).forEach(v => {
+    if (v.resize) v.resize();
+  });
+}
+
+function setMode(mode) {
+  STATE.mode = mode;
+  const colF = document.getElementById('col-f');
+  const colG = document.getElementById('col-g');
+  const grid = document.getElementById('arrangements-grid');
+  const vgF = document.getElementById('views-grid-f');
+  const vgG = document.getElementById('views-grid-g');
+
+  document.querySelectorAll('.mode-tab').forEach(btn => {
+    btn.className = 'mode-tab px-3 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200 border border-transparent';
+  });
+  const activeTab = document.getElementById(`tab-${mode}`);
+  activeTab.className = 'mode-tab px-3 py-1.5 rounded-md transition bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+  if (mode === 'compare') {
+    colF.classList.remove('hidden');
+    colG.classList.remove('hidden');
+    grid.className = 'grid grid-cols-1 xl:grid-cols-2 gap-4';
+    vgF.className = 'grid grid-cols-1 gap-3';
+    vgG.className = 'grid grid-cols-1 gap-3';
+  } else if (mode === 'f') {
+    colF.classList.remove('hidden');
+    colG.classList.add('hidden');
+    grid.className = 'grid grid-cols-1 gap-4';
+    vgF.className = 'grid grid-cols-1 lg:grid-cols-3 gap-3';
+    STATE.sidebarArr = 'f';
+    renderPlaneSidebar();
+  } else {
+    colF.classList.add('hidden');
+    colG.classList.remove('hidden');
+    grid.className = 'grid grid-cols-1 gap-4';
+    vgG.className = 'grid grid-cols-1 lg:grid-cols-3 gap-3';
+    STATE.sidebarArr = 'g';
+    renderPlaneSidebar();
+  }
+
+  requestAnimationFrame(resizeAllViews);
+}
+
+window.onload = function () {
+  // Instantiate all 6 interactive views
+  VIEWS = {
+    r3f: new R3View('f', 'canvas-r3-f'),
+    s2f: new S2View('f', 'canvas-s2-f', 'sphere-shell-f'),
+    rp2f: new RP2View('f', 'svg-rp2-f', 'proj-mode-f', 'proj-reset-f', 'proj-badge-f', 'proj-hint-f'),
+    r3g: new R3View('g', 'canvas-r3-g'),
+    s2g: new S2View('g', 'canvas-s2-g', 'sphere-shell-g'),
+    rp2g: new RP2View('g', 'svg-rp2-g', 'proj-mode-g', 'proj-reset-g', 'proj-badge-g', 'proj-hint-g')
+  };
+
+  // Initialize presets & editor
+  populatePresetSelect(BUILTIN_PRESETS[0].id);
+  document.getElementById('input-f').value = BUILTIN_PRESETS[0].f;
+  document.getElementById('input-g').value = BUILTIN_PRESETS[0].g;
+  updateLiveParseStatus('f');
+  updateLiveParseStatus('g');
+
+  const drawer = document.getElementById('editor-drawer');
+  document.getElementById('btn-toggle-editor').addEventListener('click', () => {
+    drawer.classList.toggle('hidden');
+  });
+  document.getElementById('btn-close-editor').addEventListener('click', () => {
+    drawer.classList.add('hidden');
+  });
+
+  document.getElementById('input-f').addEventListener('input', () => updateLiveParseStatus('f'));
+  document.getElementById('input-g').addEventListener('input', () => updateLiveParseStatus('g'));
+
+  document.getElementById('btn-apply-custom').addEventListener('click', () => {
+    const fVal = document.getElementById('input-f').value;
+    const gVal = document.getElementById('input-g').value;
+    applyArrangements(fVal, gVal);
+  });
+
+  document.getElementById('preset-select').addEventListener('change', (e) => {
+    loadPresetById(e.target.value);
+  });
+
+  document.getElementById('btn-save-preset').addEventListener('click', () => {
+    const nameInput = document.getElementById('input-preset-name');
+    const msg = document.getElementById('preset-msg');
+    const fVal = document.getElementById('input-f').value.trim();
+    const gVal = document.getElementById('input-g').value.trim();
+    const parsedF = parseArrangementInput(fVal);
+    const parsedG = parseArrangementInput(gVal);
+    if (parsedF.planes.length === 0 || parsedG.planes.length === 0) {
+      msg.textContent = 'Fix invalid equations before saving.';
+      msg.className = 'text-xs font-mono text-rose-400';
+      return;
+    }
+    const name = nameInput.value.trim() || `Custom (${parsedF.planes.length} vs ${parsedG.planes.length})`;
+    const custom = loadCustomPresets();
+    const newPreset = { id: 'custom-' + Date.now(), name, f: fVal, g: gVal };
+    custom.push(newPreset);
+    saveCustomPresets(custom);
+    populatePresetSelect(newPreset.id);
+    nameInput.value = '';
+    msg.textContent = `Saved "${name}"`;
+    msg.className = 'text-xs font-mono text-emerald-400';
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  });
+
+  document.getElementById('btn-delete-preset').addEventListener('click', () => {
+    const select = document.getElementById('preset-select');
+    const id = select.value;
+    const custom = loadCustomPresets().filter(p => p.id !== id);
+    saveCustomPresets(custom);
+    populatePresetSelect(BUILTIN_PRESETS[0].id);
+    loadPresetById(BUILTIN_PRESETS[0].id);
+  });
+
+  renderPlaneSidebar();
+  renderCombinatorialTable();
+  syncAllViews();
+
+  // Mode tabs
+  document.getElementById('tab-compare').addEventListener('click', () => setMode('compare'));
+  document.getElementById('tab-f').addEventListener('click', () => setMode('f'));
+  document.getElementById('tab-g').addEventListener('click', () => setMode('g'));
+
+  // Sidebar tabs
+  document.getElementById('sidebar-tab-f').addEventListener('click', () => {
+    STATE.sidebarArr = 'f';
+    renderPlaneSidebar();
+  });
+  document.getElementById('sidebar-tab-g').addEventListener('click', () => {
+    STATE.sidebarArr = 'g';
+    renderPlaneSidebar();
+  });
+
+  document.getElementById('btn-show-all-planes').addEventListener('click', () => {
+    const arrId = STATE.sidebarArr;
+    DATA[arrId].planes.forEach(p => p.visible = true);
+    STATE.isolatedPlane[arrId] = null;
+    renderPlaneSidebar();
+    syncAllViews();
+  });
+
+  document.getElementById('btn-clear-selection').addEventListener('click', () => {
+    STATE.selectedFlat.f = null;
+    STATE.selectedFlat.g = null;
+    updatePointInspector('f');
+    syncAllViews();
+  });
+
+  // Opacity slider
+  const opSlider = document.getElementById('ctrl-opacity');
+  const opVal = document.getElementById('val-opacity');
+  opSlider.addEventListener('input', () => {
+    STATE.planeOpacity = parseFloat(opSlider.value);
+    opVal.textContent = `${Math.round(STATE.planeOpacity * 100)}%`;
+    syncAllViews();
+  });
+
+  // Plane shape toggle
+  const btnDisk = document.getElementById('btn-shape-disk');
+  const btnSq = document.getElementById('btn-shape-square');
+  btnDisk.addEventListener('click', () => {
+    STATE.planeShape = 'disk';
+    btnDisk.className = 'px-2 py-1 rounded-md bg-studio-700 text-white font-medium transition';
+    btnSq.className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white transition';
+    syncAllViews();
+  });
+  btnSq.addEventListener('click', () => {
+    STATE.planeShape = 'square';
+    btnSq.className = 'px-2 py-1 rounded-md bg-studio-700 text-white font-medium transition';
+    btnDisk.className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white transition';
+    syncAllViews();
+  });
+
+  // Camera type toggle
+  const btnPersp = document.getElementById('btn-cam-persp');
+  const btnOrtho = document.getElementById('btn-cam-ortho');
+  btnPersp.addEventListener('click', () => {
+    STATE.cameraType = 'persp';
+    btnPersp.className = 'px-2 py-1 rounded-md bg-studio-700 text-white font-medium transition';
+    btnOrtho.className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white transition';
+  });
+  btnOrtho.addEventListener('click', () => {
+    STATE.cameraType = 'ortho';
+    btnOrtho.className = 'px-2 py-1 rounded-md bg-studio-700 text-white font-medium transition';
+    btnPersp.className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white transition';
+  });
+
+  // Multiplicity filters
+  ['m2', 'm3', 'm4'].forEach(k => {
+    document.getElementById(`filt-${k}`).addEventListener('change', (e) => {
+      STATE.showMult[k] = e.target.checked;
+      syncAllViews();
+    });
+  });
+
+  // Reset all
+  document.getElementById('btn-reset-all').addEventListener('click', () => {
+    VIEWS.r3f.orbit.reset();
+    VIEWS.s2f.orbit.reset();
+    VIEWS.rp2f.reset();
+    VIEWS.r3g.orbit.reset();
+    VIEWS.s2g.orbit.reset();
+    VIEWS.rp2g.reset();
+  });
+
+  window.addEventListener('resize', resizeAllViews);
+
+  // Render loop
+  function animate() {
+    requestAnimationFrame(animate);
+    VIEWS.r3f.render();
+    VIEWS.s2f.render();
+    VIEWS.r3g.render();
+    VIEWS.s2g.render();
+  }
+  animate();
+};
+</script>
+</body>
+</html>

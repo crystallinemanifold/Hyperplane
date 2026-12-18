@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nine-plane arrangements f and g</title>
+<meta name="claude:search" content="Interactive viewer for two central arrangements of nine planes in R^3, f and g, side by side. Drag to rotate the planes cut to a ball or cube, or the great circles on the sphere, and see the matching line arrangements in the projective plane as an affine chart or disc model. Picking a line or a crossing point highlights it in both arrangements. A slider with a play button moves through the one-parameter family of realizations joining g to f. White page with coloured lines and yellow triangles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#191816);--ink:light-dark(#171614,#f3efe6);--soft:light-dark(#5d584e,#b8b1a2);--line:light-dark(#d9d4c8,#3d3a34);--ball:light-dark(#f5f2ea,#24221e);--field:#f2c230;--shade:light-dark(#f2c230,#a87f0c);
+--c1:light-dark(#1f1f1f,#f3efe6);--c2:light-dark(#1f62b0,#6fa8ec);--c3:light-dark(#cf3a24,#ff7d66);--c4:light-dark(#b07a00,#e8b53a);--c5:light-dark(#7a4a9e,#c093e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "STIX Two Text","STIX Two Math",Cambria,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}.in{max-width:1180px;margin:auto}
+h2{font-size:24px;line-height:1.2;margin:0;font-weight:600}p{margin:0;max-width:66ch}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}@media(min-width:1060px){#chips{grid-template-columns:repeat(9,minmax(0,1fr))}}
+#chips button{font:inherit;font-size:15px;line-height:1.3;text-align:left;background:none;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:grid;grid-template-columns:22px 1fr;column-gap:4px;cursor:pointer;min-height:52px;white-space:nowrap}
+#chips b{grid-row:span 2;font-size:24px;line-height:1;align-self:center}
+#chips button[aria-pressed=true]{background:var(--ball);border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+#say{min-height:3em;margin-top:10px;display:flex;gap:12px;align-items:start;justify-content:space-between}
+#say p{font-size:16px;max-width:none}.plain{font:inherit;font-size:16px;background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;margin-top:-10px;flex:none;padding:0 4px}
+</style>
+<section class="band" style="padding-bottom:0"><div class="in">
+<div id="chips" aria-label="Planes: upper equation is f, lower is g"></div>
+<div id="say"><p id="msg" aria-live="polite"></p><button class="plain" id="clear" hidden>Clear</button></div>
+</div></section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:6px}
+.seg{display:flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg label{position:relative;cursor:pointer;font-size:16px}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:0 14px}
+.seg label+label span{border-left:1px solid var(--ink)}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--c2);outline-offset:-4px}
+.note{color:var(--soft);font-size:16px;max-width:92ch}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
+figure{margin:0;position:relative;max-width:560px;width:100%;justify-self:center}
+figcaption{position:absolute;left:2px;top:0;font-size:34px;line-height:1;font-style:italic;font-weight:600;pointer-events:none}
+canvas{display:block;width:100%;aspect-ratio:1}
+.drag{cursor:grab;touch-action:none}.drag:active{cursor:grabbing}
+@media(max-width:520px){.pair{grid-template-columns:minmax(0,1fr)}.seg span{padding:0 10px}}
+</style>
+<section class="band" style="padding-top:8px"><div class="in">
+<div class="bar"><h2>In R³</h2><div class="seg" role="radiogroup" aria-label="R3 view">
+<label><input type="radio" name="m3" id="m-cube" value="cube" checked><span>Cube</span></label><label><input type="radio" name="m3" id="m-ball" value="ball"><span>Ball</span></label><label><input type="radio" name="m3" id="m-sphere" value="sphere"><span>Sphere</span></label></div>
+<button class="plain" id="reset" style="margin:0">Reset view</button></div>
+<p class="note" id="n3"></p>
+<div class="pair"><figure><canvas id="f3" class="drag" tabindex="0" role="img" aria-label="Arrangement f in three dimensions. Arrow keys rotate."></canvas><figcaption>f</figcaption></figure>
+<figure><canvas id="g3" class="drag" tabindex="0" role="img" aria-label="Arrangement g in three dimensions. Arrow keys rotate."></canvas><figcaption>g</figcaption></figure></div>
+</div></section>
+
+<section class="band" style="padding-top:8px"><div class="in">
+<div class="bar"><h2>In the projective plane</h2><div class="seg" role="radiogroup" aria-label="Projective view">
+<label><input type="radio" name="mp" id="p-chart" value="chart" checked><span>Best chart</span></label><label><input type="radio" name="mp" id="p-follow" value="follow"><span>Moving chart</span></label><label><input type="radio" name="mp" id="p-disc" value="disc"><span>Disc</span></label></div></div>
+<p class="note" id="np"></p>
+<div class="pair"><figure><canvas id="fp" role="img" aria-label="Arrangement f in the projective plane"></canvas><figcaption>f</figcaption></figure>
+<figure><canvas id="gp" role="img" aria-label="Arrangement g in the projective plane"></canvas><figcaption>g</figcaption></figure></div>
+<p class="note" style="margin-top:10px">Yellow marks the triangular regions whose three corners all lie on three or more lines: <i>f</i> has four, <i>g</i> has two. Two planes share a colour when the lattice symmetry (2 5)(3 4)(6 7)(8 9) swaps them.</p>
+</div></section>
+
+<style>
+#track{margin:14px 0 4px}#t{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;display:block}
+#t::-webkit-slider-runnable-track{height:4px;background:var(--ink);border-radius:2px}#t::-moz-range-track{height:4px;background:var(--ink);border-radius:2px}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:var(--field);border:2px solid var(--ink)}#t::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--field);border:2px solid var(--ink)}
+#marks{position:relative;height:56px;margin:-10px 13px 0}
+#marks button{position:absolute;transform:translateX(-50%);width:44px;height:56px;padding:8px 0 0;font:inherit;font-size:16px;line-height:1.25;color:var(--soft);background:none;border:0;cursor:pointer}
+#marks button::before{content:"";position:absolute;left:50%;top:-2px;height:9px;border-left:1.5px solid currentColor}
+#marks button.key{color:var(--ink);font-weight:600}#marks b{display:block;font-style:italic;font-size:20px;line-height:1}
+#famgrid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:8px 36px;align-items:center}
+#tv{font-size:34px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}#ts{min-height:7.6em;margin:8px 0 14px}
+#eqs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}#eqs dt{font-weight:600}#eqs dd{margin:0}
+#play{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:4px;background:none;color:var(--ink);cursor:pointer;min-width:84px}
+@media(max-width:700px){#famgrid{grid-template-columns:minmax(0,1fr)}#ts{min-height:0}}
+</style>
+<section class="band" id="family" style="border-top:1px solid var(--line)"><div class="in">
+<div class="bar"><h2>Every arrangement with this lattice</h2><div class="seg" role="radiogroup" aria-label="Family view">
+<label><input type="radio" name="mk" id="k-disc" value="disc" checked><span>Disc</span></label><label><input type="radio" name="mk" id="k-chart" value="chart"><span>Chart</span></label></div><button id="play" type="button">Play</button></div>
+<p class="note">Up to a projective change of coordinates, and with the planes numbered, there is one real realization for each <i>t</i> other than 0, 1 and ∞. Here planes 1 to 5 stay put and 6 to 9 move. The slider is laid out so that reflecting it about <i>f</i> reflects the picture, with 2 and 5, 3 and 4, 6 and 7, 8 and 9 trading names.</p>
+<div id="track"><input type="range" id="t" min="-180" max="180" step="0.25" value="0" aria-label="Family parameter t"><div id="marks"></div></div>
+<div id="famgrid"><figure><canvas id="fam" role="img" aria-label="The nine lines of the realization with the chosen t, in the projective plane"></canvas></figure>
+<div><div id="tv"></div><p id="ts" aria-live="polite"></p>
+<dl id="eqs"><dt>Fixed</dt><dd><i>v</i> − <i>w</i>, &nbsp;<i>u</i> + <i>v</i>, &nbsp;<i>u</i> + <i>w</i>, &nbsp;<i>u</i> − <i>w</i>, &nbsp;<i>u</i> − <i>v</i></dd>
+<dt style="color:var(--c4)">6</dt><dd><i>tu</i> + <i>v</i> + (1 − <i>t</i>)<i>w</i></dd><dt style="color:var(--c4)">7</dt><dd><i>tu</i> + (1 − <i>t</i>)<i>v</i> + <i>w</i></dd>
+<dt style="color:var(--c5)">8</dt><dd>(2<i>t</i> − 1)<i>u</i> + <i>v</i></dd><dt style="color:var(--c5)">9</dt><dd>(1 + <i>t</i>)<i>u</i> + (1 − <i>t</i>)<i>v</i></dd></dl></div></div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-top:1px solid var(--line)}
+thead th{font-size:24px;font-style:italic;border:0;padding-bottom:4px}tbody th{font-weight:400;width:40%}
+.hit td{font-weight:600}
+@media(max-width:600px){table{font-size:15px}}
+</style>
+<section class="band" style="background:var(--ball)"><div class="in">
+<table aria-label="Comparison of f and g"><thead><tr><td style="border:0"></td><th>f</th><th>g</th></tr></thead><tbody>
+<tr><th>Points on 2, 3, 4 lines</th><td>9, 7, 1</td><td>9, 7, 1</td></tr>
+<tr><th>Characteristic polynomial</th><td colspan="2">(<i>t</i> − 1)(<i>t</i>² − 8<i>t</i> + 18), so neither is free</td></tr>
+<tr><th>Regions in R³ and in P²</th><td>54 and 27</td><td>54 and 27</td></tr>
+<tr><th>Triangles and quadrilaterals in P²</th><td>22 and 5</td><td>22 and 5</td></tr>
+<tr class="hit"><th>Triangles with every corner on 3 or more lines</th><td>4</td><td>2</td></tr>
+<tr class="hit"><th>Lattice symmetry comes from a projective map</th><td>Yes</td><td>No</td></tr>
+<tr class="hit"><th>Lowest degree of a Jacobian syzygy</th><td>4</td><td>5</td></tr>
+</tbody></table>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const L={f:[[0,1,-1],[0,1,2],[0,2,1],[1,-2,-1],[1,-1,-2],[1,-1,1],[1,1,-1],[1,1,2],[2,-1,-2]],
+ g:[[1,0,0],[1,-1,0],[1,1,0],[1,-1,-1],[0,1,1],[0,0,1],[1,0,-1],[1,1,2],[1,-2,-1]]};
+const TRI={f:[[[-1,0,0],[-3,-1,-1],[-3,1,-2]],[[-3,-1,-1],[-3,1,-2],[-1,0,-1]],[[1,0,0],[3,2,-1],[3,1,-2]],[[1,0,0],[3,1,1],[3,2,-1]]],
+ g:[[[1,-1,0],[0,0,-1],[0,-1,0]],[[1,1,-1],[1,-1,0],[0,0,-1]]]};
+// projective coordinate changes for the fixed charts (rows give X, Y, W)
+const CH={f:[[5,0,0],[-8,36,12],[-5,36,-6]],g:[[-5,-9,8],[19,2,22],[-11,5,-2]]};
+const HOME={cube:{f:[.51,.71,.48],g:[.34,.73,.6]},ball:{f:[1,-.05,.7],g:[1,-.1,-.7]}};HOME.sphere=HOME.ball;
+const COL=[0,1,2,2,1,3,3,4,4];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ mul=(a,s)=>a.map(x=>x*s),add=(a,b)=>a.map((x,i)=>x+b[i]),unit=a=>mul(a,1/Math.hypot(...a)),sg=x=>Math.abs(x)<1e-9?0:Math.sign(x),TAU=2*Math.PI;
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const prim=v=>{const g=gcd(gcd(v[0],v[1]),v[2]),s=Math.sign(v.find(x=>x));return v.map(x=>x/g*s+0)};
+const inv=m=>{const c=[cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1])],D=dot(m[0],c[0]);return [0,1,2].map(i=>c.map(r=>r[i]/D))};
+const app=(m,v)=>m.map(r=>dot(r,v));
+const PT={},SEC={};
+for(const n of 'fg'){
+  const m=new Map();
+  L[n].forEach((a,i)=>L[n].forEach((b,j)=>{if(j>i){const p=prim(cross(a,b)),k=p.join();if(!m.has(k))m.set(k,{p,u:unit(p),on:new Set()});m.get(k).on.add(i).add(j)}}));
+  PT[n]=[...m.values()].map(q=>({...q,on:[...q.on].sort()}));
+  SEC[n]=[];
+  L[n].forEach((nn,i)=>{
+    const a=unit(cross(nn,[.3,.5,.81])),b=cross(unit(nn),a),at=t=>add(mul(a,Math.cos(t)),mul(b,Math.sin(t))),an=[];
+    for(const q of PT[n])if(q.on.includes(i)){const t=Math.atan2(dot(q.u,b),dot(q.u,a));an.push((t+TAU)%TAU,(t+TAU*1.5)%TAU)}
+    an.sort((x,y)=>x-y);
+    an.forEach((t0,k)=>{let t1=an[(k+1)%an.length];if(t1<=t0)t1+=TAU;
+      const ts=[],N=Math.max(2,Math.ceil((t1-t0)/.05));for(let s=0;s<=N;s++)ts.push(t0+(t1-t0)*s/N);
+      const cs=[t0,t1];for(const [r,s] of [[0,1],[0,2],[1,2]])for(const e of [1,-1]){const t=Math.atan2(-(a[r]-e*a[s]),b[r]-e*b[s]);for(let z=-2;z<6;z++)if(t+z*Math.PI>t0&&t+z*Math.PI<t1)cs.push(t+z*Math.PI)}
+      cs.sort((x,y)=>x-y);
+      SEC[n].push({i,ball:ts.map(at),cube:cs.map(at).map(p=>mul(p,.82/Math.max(...p.map(Math.abs)))),s:L[n].map(q=>sg(dot(q,at((t0+t1)/2))))})})
+  });
+  for(const q of PT[n])for(const e of [1,-1]){const u=mul(q.u,e);SEC[n].push({ray:1,on:q.on,ball:[u],cube:[mul(u,.82/Math.max(...u.map(Math.abs)))],s:L[n].map(v=>sg(dot(v,u)))})}
+}
+let m3='cube',mp='chart',turned=false,hover=null;const sel=new Set(),V={},HIT={};
+const look=d=>{d=unit(d);const e1=unit(cross([0,0,1],d));return [e1,cross(d,e1),d]};
+const home=()=>{for(const n of 'fg')V[n]=look(HOME[m3][n]);turned=false};home();
+const probe=document.createElement('span');probe.hidden=true;document.body.append(probe);
+let C={};const colours=()=>{const g=v=>{probe.style.color=`var(--${v})`;return getComputedStyle(probe).color};C={l:[1,2,3,4,5].map(k=>g('c'+k)),bg:g('bg'),ink:g('ink'),soft:g('soft'),ball:g('ball'),shade:g('shade'),line:g('line')}};
+const lit=i=>hover!=null?hover===i||sel.has(i):!sel.size||sel.has(i),any=()=>hover!=null||sel.size>0;
+const setup=(id,lim)=>{const c=$(id),w=c.clientWidth,r=Math.min(devicePixelRatio||1,2.5);if(c.width!==Math.round(w*r))c.width=c.height=Math.round(w*r);
+  const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,w);x.lineCap=x.lineJoin='round';x.globalAlpha=1;x.setLineDash([]);
+  const s=w/2/lim;HIT[id]={l:[],p:[]};return {x,w,k:Math.max(.8,Math.min(1.25,w/440)),to:p=>[w/2+p[0]*s,w/2-p[1]*s]}};
+const path=(x,q,close)=>{x.beginPath();q.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));if(close)x.closePath()};
+function labels(g,cand){const done=[];g.x.font=`600 ${Math.max(14,16*g.k)}px "STIX Two Text",Georgia,serif`;g.x.textAlign='center';g.x.textBaseline='middle';
+  cand.map((c,i)=>({c,i})).filter(o=>o.c.length).sort((a,b)=>a.c.length-b.c.length||a.i-b.i).forEach(({c,i})=>{let best,bd=-1;for(const q of c){const d=Math.min(9,...done.map(r=>Math.hypot(q[0]-r[0],q[1]-r[1])));if(d>bd){bd=d;best=q}}
+    const tight=q=>Math.min(9,...done.map(r=>Math.hypot(q[0]-r[0],q[1]-r[1])));for(let k=1;k<13&&tight(best)<.1;k++){const t=(k%2?1:-1)*.03*k,q=[best[0]*Math.cos(t)-best[1]*Math.sin(t),best[0]*Math.sin(t)+best[1]*Math.cos(t)];best=q}done.push(best);
+    const t=g.to(best);g.x.globalAlpha=lit(i)?1:.3;g.x.lineWidth=4;g.x.strokeStyle=C.bg;g.x.strokeText(i+1,...t);g.x.fillStyle=C.l[COL[i]];g.x.fillText(i+1,...t)});g.x.globalAlpha=1}
+const hull=P=>{P=[...P].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const h=Q=>{const o=[];for(const p of Q){while(o.length>1&&(o.at(-1)[0]-o.at(-2)[0])*(p[1]-o.at(-2)[1])-(o.at(-1)[1]-o.at(-2)[1])*(p[0]-o.at(-2)[0])<=0)o.pop();o.push(p)}o.pop();return o};return h(P).concat(h(P.reverse()))};
+function solid(id,n){
+  const [e1,e2,d]=V[n],cube=m3==='cube',g=setup(id,cube?1.58:1.2),x=g.x,pr=p=>[dot(p,e1),dot(p,e2)],dn=L[n].map(v=>sg(dot(v,d))),O=g.to([0,0]);
+  let H;
+  if(cube){const cs=[];for(let k=0;k<8;k++)cs.push([k&1?.82:-.82,k&2?.82:-.82,k&4?.82:-.82]);H=hull(cs.map(pr));
+    g.edges=front=>{for(let a=0;a<8;a++)for(let b=0;b<3;b++)if(!(a>>b&1)){const o=[0,1,2].filter(j=>j!==b),hid=o.every(j=>cs[a][j]*d[j]<0);if(hid===front)continue;path(x,[cs[a],cs[a|1<<b]].map(p=>g.to(pr(p))));x.strokeStyle=C.soft;x.lineWidth=1;x.setLineDash(hid?[2,4]:[]);x.stroke()}x.setLineDash([])};g.edges(false)}
+  // painter's order for a central arrangement: sum of sign(n_j.cell) sign(n_j.view) strictly increases towards the viewer
+  for(const c of SEC[n].map(c=>({c,k:c.s.reduce((t,s,j)=>t+s*dn[j],0)})).sort((a,b)=>a.k-b.k||(a.c.ray|0)-(b.c.ray|0)).map(o=>o.c)){
+    const q=c[cube?'cube':'ball'].map(p=>g.to(pr(p)));
+    if(c.ray){const on=!any()||c.on.filter(lit).length>1;x.globalAlpha=on?.75:.12;x.strokeStyle=C.ink;x.lineWidth=any()&&on?1.6:.7;path(x,[O,q[0]]);x.stroke();continue}
+    const on=lit(c.i);x.fillStyle=x.strokeStyle=C.l[COL[c.i]];x.globalAlpha=on?(any()?.48:.28):.04;path(x,[O,...q],1);x.fill();x.globalAlpha=on?1:.16;x.lineWidth=1.8*g.k;path(x,q);x.stroke()}
+  x.globalAlpha=1;if(cube)g.edges(true);
+  labels(g,L[n].map((v,i)=>{
+    if(!cube){const q=pr(unit(cross(v,d)));return [mul(q,1.1),mul(q,-1.1)]}
+    const rad=t=>{const u=[Math.cos(t),Math.sin(t)];for(let k=0;k<H.length;k++){const a=H[k],b=H[(k+1)%H.length],e=[b[0]-a[0],b[1]-a[1]],D=u[0]*e[1]-u[1]*e[0];if(Math.abs(D)<1e-9)continue;const r=(a[0]*e[1]-a[1]*e[0])/D,s=(a[0]*u[1]-a[1]*u[0])/D;if(r>0&&s>=-1e-9&&s<=1+1e-9)return r}return 1.4};
+    const o=[];for(const c of SEC[n])if(c.i===i&&!c.ray)for(const p of c.cube){const q=pr(p),t=Math.atan2(q[1],q[0]),r=rad(t);o.push({t,r,f:Math.hypot(...q)/r})}
+    const mx=Math.max(...o.map(z=>z.f));return o.filter(z=>z.f>mx-.06).map(z=>[(z.r+.13)*Math.cos(z.t),(z.r+.13)*Math.sin(z.t)])}));
+}
+const gc=(u,v)=>{const w=Math.acos(Math.max(-1,Math.min(1,dot(u,v)))),o=[];for(let i=0;i<24;i++){const t=i/24;o.push(add(mul(u,Math.sin((1-t)*w)/Math.sin(w)),mul(v,Math.sin(t*w)/Math.sin(w))))}return o};
+function dots(g,id,n,list){for(const {q,t} of list){const x=g.x,m=q.on.length,on=!any()||q.on.filter(lit).length>1;x.globalAlpha=on?1:.2;x.beginPath();x.arc(...t,[0,0,2.2,4.2,6][m]*g.k,0,TAU);x.fillStyle=C.ink;x.fill();x.lineWidth=1;x.strokeStyle=C.bg;x.stroke();HIT[id].p.push({q,t})}g.x.globalAlpha=1}
+function round(id,n,disc){
+  const [e1,e2,d]=V[n],g=setup(id,1.2),x=g.x,R=g.to([1,0])[0]-g.w/2,c=g.w/2,pr=p=>{const s=disc?1/(1+Math.max(0,dot(p,d))):1;return [dot(p,e1)*s,dot(p,e2)*s]};
+  x.beginPath();x.arc(c,c,R,0,TAU);x.fillStyle=C.ball;x.fill();
+  if(!disc)L[n].forEach((v,i)=>{const e=unit(cross(v,d)),f=unit(cross(v,e)),s=dot(f,d)>0?-1:1,q=[];for(let k=0;k<=60;k++){const t=Math.PI*k/60;q.push(g.to(pr(add(mul(e,Math.cos(t)),mul(f,s*Math.sin(t))))))}path(x,q);x.globalAlpha=lit(i)?.5:.12;x.setLineDash([3,4]);x.lineWidth=1;x.strokeStyle=C.l[COL[i]];x.stroke()});
+  x.setLineDash([]);x.globalAlpha=any()?.45:1;
+  for(const T of TRI[n])for(const s of [1,-1]){
+    const U=T.map(v=>mul(unit(v),s));let P=[0,1,2].flatMap(k=>gc(U[k],U[(k+1)%3]));const z=P.map(p=>dot(p,d));
+    if(Math.max(...z)<=0)continue;let q;
+    if(Math.min(...z)>=0)q=P.map(pr);
+    else{const N=P.length,st=P.findIndex((_,k)=>z[k]>=0&&z[(k+N-1)%N]<0);q=[];for(let j=0;j<N;j++){const k=(st+j)%N;if(z[k]>=0)q.push(pr(P[k]))}
+      const a=Math.atan2(q.at(-1)[1],q.at(-1)[0]),b=Math.atan2(q[0][1],q[0][0]);let D=(b-a+3*Math.PI)%TAU-Math.PI;for(let k=0;k<=20;k++)q.push([Math.cos(a+D*k/20),Math.sin(a+D*k/20)])}
+    path(x,q.map(g.to),1);x.fillStyle=C.shade;x.fill()}
+  x.globalAlpha=1;
+  L[n].forEach((v,i)=>{const e=unit(cross(v,d)),f=unit(cross(v,e)),s=dot(f,d)>0?1:-1,q=[];for(let k=0;k<=80;k++){const t=Math.PI*k/80;q.push(g.to(pr(add(mul(e,Math.cos(t)),mul(f,s*Math.sin(t))))))}
+    path(x,q);x.globalAlpha=lit(i)?1:.2;x.lineWidth=(any()&&lit(i)?3.2:2)*g.k;x.strokeStyle=C.l[COL[i]];x.stroke();HIT[id].l.push({i,q})});
+  x.globalAlpha=1;x.beginPath();x.arc(c,c,R,0,TAU);x.lineWidth=disc?1.8:1;x.strokeStyle=disc?C.ink:C.soft;x.stroke();
+  dots(g,id,n,PT[n].map(q=>({q,t:g.to(pr(dot(q.u,d)>=0?q.u:mul(q.u,-1)))})));
+  labels(g,L[n].map(v=>{const q=pr(unit(cross(v,d)));return [mul(q,1.1),mul(q,-1.1)]}));
+}
+function chart(id,n,follow){
+  const g=setup(id,1.2),x=g.x,M=follow?V[n]:CH[n],pts=PT[n].map(q=>{const h=app(M,q.u);return [h[0]/h[2],h[1]/h[2]]});
+  let c=[0,0],R=2.8;
+  if(!follow){const a=pts.map(p=>p[0]),b=pts.map(p=>p[1]);c=[(Math.min(...a)+Math.max(...a))/2,(Math.min(...b)+Math.max(...b))/2];R=Math.max(...pts.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])))*1.1}
+  const nz=p=>[(p[0]-c[0])/R,(p[1]-c[1])/R],r=g.to([1,0])[0]-g.w/2,I=inv(M),cand=[];
+  x.save();x.beginPath();x.arc(g.w/2,g.w/2,r,0,TAU);x.clip();
+  x.globalAlpha=any()?.45:1;x.fillStyle=C.shade;
+  for(const T of TRI[n])for(const s of [1,-1]){const Q=T.map(v=>app(M,mul(unit(v),s))),eps=1e-3*Math.max(...Q.flat().map(Math.abs)),o=[];
+    Q.forEach((a,k)=>{const b=Q[(k+1)%3],wa=a[2]-eps,wb=b[2]-eps;if(wa>=0)o.push(a);if(wa*wb<0)o.push(add(a,mul(add(b,mul(a,-1)),wa/(wa-wb))))});
+    if(o.length>2){path(x,o.map(h=>g.to(nz([h[0]/h[2],h[1]/h[2]]))),1);x.fill()}}
+  x.restore();
+  L[n].forEach((v,i)=>{let l=[0,1,2].map(j=>v[0]*I[0][j]+v[1]*I[1][j]+v[2]*I[2][j]);l=[l[0]*R,l[1]*R,l[2]+l[0]*c[0]+l[1]*c[1]];const N=Math.hypot(l[0],l[1]),D=l[2]/N;cand.push([]);if(!(Math.abs(D)<1))return;
+    const u=[-l[1]/N,l[0]/N],p=[-D*l[0]/N,-D*l[1]/N],h=Math.sqrt(1-D*D),E=[1,-1].map(s=>[p[0]+s*h*u[0],p[1]+s*h*u[1]]),q=E.map(g.to);
+    path(x,q);x.globalAlpha=lit(i)?1:.2;x.lineWidth=(any()&&lit(i)?3.2:2)*g.k;x.strokeStyle=C.l[COL[i]];x.stroke();HIT[id].l.push({i,q});cand[i]=E.map(e=>mul(e,1.1))});
+  x.globalAlpha=1;
+  dots(g,id,n,PT[n].map((q,k)=>({q,z:nz(pts[k])})).filter(o=>Math.hypot(...o.z)<=1).map(o=>({q:o.q,t:g.to(o.z)})));
+  labels(g,cand);
+}
+let due=0;const draw=()=>{if(due)return;due=requestAnimationFrame(()=>{due=0;for(const n of 'fg'){m3==='sphere'?round(n+'3',n,false):solid(n+'3',n);mp==='disc'?round(n+'p',n,true):chart(n+'p',n,mp==='follow')}mk==='disc'?round('fam','k',true):chart('fam','k',true)})};
+const eq=v=>{let s='';v.forEach((c,i)=>{if(!c)return;const a=Math.abs(c);s+=(s?(c<0?' − ':' + '):(c<0?'−':''))+(a>1?a:'')+'<i>'+'xyz'[i]+'</i>'});return s};
+$('chips').innerHTML=L.f.map((v,i)=>`<button type="button" aria-pressed="false" data-i="${i}"><b style="color:var(--c${COL[i]+1})">${i+1}</b><span>${eq(v)}</span><span>${eq(L.g[i])}</span></button>`).join('');
+const co=p=>'['+p.join(' : ').replace(/-/g,'−')+']',names=a=>a.map(i=>i+1).join(', ');
+function say(){
+  const a=[...sel].sort();let t='Upper equation is a plane of f, lower is the matching plane of g.';
+  if(a.length===1)t=`Plane ${a[0]+1} is highlighted in both arrangements.`;
+  if(a.length>1){const at=n=>PT[n].find(q=>a.every(i=>q.on.includes(i))),F=at('f'),G=at('g');
+    t=F?`${a.length===F.on.length?'Planes':'Among others, planes'} ${names(a)} share one line, spanned by ${co(F.p)} in f and ${co(G.p)} in g.`:`Planes ${names(a)} share no common line in either arrangement.`}
+  $('msg').textContent=t;$('clear').hidden=!a.length;
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',sel.has(+b.dataset.i));draw()}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;sel.has(i)?sel.delete(i):sel.add(i);hover=null;say()};
+$('chips').onpointerover=e=>{const b=e.target.closest('button');if(e.pointerType==='mouse'&&b){hover=+b.dataset.i;draw()}};
+$('chips').onpointerleave=()=>{hover=null;draw()};
+$('clear').onclick=()=>{sel.clear();hover=null;say()};
+// the one-parameter family, in coordinates (u,v,w) sent to the screen by K; t = t0/t1 and s is the slider in degrees
+const K=[[.779,0,0],[0,-.359,.761],[0,-1,-.155]];let mk='disc',S=0,anim=0;V.k=[[1,0,0],[0,1,0],[0,0,1]];
+function realize(){
+  const h=S*Math.PI/360,a=2*Math.cos(h),b=Math.cos(h)-Math.sqrt(3)*Math.sin(h);
+  L.k=[[0,1,-1],[1,1,0],[1,0,1],[-1,0,1],[-1,1,0],[a,b,b-a],[a,b-a,b],[2*a-b,b,0],[a+b,b-a,0]].map(v=>unit([0,1,2].map(j=>v[0]*K[0][j]+v[1]*K[1][j]+v[2]*K[2][j])));
+  PT.k=PT.f.map(q=>{let best=[0,0,0];for(const i of q.on)for(const j of q.on)if(i<j){const c=cross(L.k[i],L.k[j]);if(Math.hypot(...c)>Math.hypot(...best))best=c}return {on:q.on,u:best}}).filter(q=>Math.hypot(...q.u)>1e-6).map(q=>({...q,u:unit(q.u)}));
+  const m=PT.k.filter(q=>q.on.length>2),meet=(x,y)=>x.on.some(i=>y.on.includes(i));TRI.k=[];
+  for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++)if(meet(m[i],m[j]))for(let k=j+1;k<m.length;k++){const q=[m[i],m[j],m[k]];
+    if(!meet(q[0],q[2])||!meet(q[1],q[2])||q[0].on.some(x=>q[1].on.includes(x)&&q[2].on.includes(x)))continue;
+    for(const e of [[1,1,1],[1,1,-1],[1,-1,1],[1,-1,-1]])if(L.k.every((n,x)=>{const z=q.map((o,y)=>o.on.includes(x)?0:e[y]*dot(n,o.u));return z.every(c=>c>=0)||z.every(c=>c<=0)}))TRI.k.push(q.map((o,y)=>mul(o.u,e[y])))}
+  const at=d=>Math.abs(S-d)<.13,t=a/b,num=x=>(Math.abs(x)>=100?Math.round(x).toString():x.toFixed(2)).replace('-','−');
+  if([-180,-60,60,180].some(at))TRI.k=[];
+  const K0=at(-180)||at(180)?'0':at(-120)?'1/2':at(-60)?'1':at(0)?'2':at(60)?'∞':at(120)?'−1':num(t);
+  const say=at(0)?'This is f. It is the one realization whose picture is its own mirror image, and the only one, even over the complex numbers, with a degree-4 Jacobian syzygy.'
+   :at(-120)?'This is g, up to a projective change of coordinates.'
+   :at(120)?'This is g again, with the planes renamed by the lattice symmetry.'
+   :at(-60)?'The lattice collapses: planes 2, 6 and 8 coincide, and so do 3 and 7. The real picture changes type on crossing this point.'
+   :at(60)?'The lattice collapses: planes 5, 7 and 9 coincide, and so do 4 and 6. The real picture changes type on crossing this point.'
+   :at(180)||at(-180)?'The lattice collapses: planes 2 and 9, 5 and 8, and 6 and 7 coincide.'
+   :Math.abs(S)<60?'Same lattice as f, and the same real picture type: four yellow triangles.':'Same lattice as g, and the same real picture type'+(S>0?' once the planes are renamed':'')+': two yellow triangles.';
+  $('tv').innerHTML='<i>t</i> = '+K0;if($('ts').textContent!==say)$('ts').textContent=say;$('t').setAttribute('aria-valuetext','t = '+K0);
+}
+const MK=[[-180,'0'],[-120,'1/2','g'],[-60,'1'],[0,'2','f'],[60,'∞'],[120,'−1','g'],[180,'0']];
+$('marks').innerHTML=MK.map(([d,l,n])=>`<button type="button" data-d="${d}" class="${n?'key':''}" style="left:${(d+180)/3.6}%" aria-label="Go to t = ${l}${n?', arrangement '+n:''}">${l}${n?`<b>${n}</b>`:''}</button>`).join('');
+const stop=()=>{cancelAnimationFrame(anim);anim=0;$('play').textContent='Play'},put=v=>{S=v;$('t').value=v;realize();draw()};
+$('t').oninput=()=>{stop();const v=+$('t').value,n=MK.find(m=>Math.abs(m[0]-v)<2);S=n?n[0]:v;realize();draw()};
+$('t').onchange=()=>{$('t').value=S};
+$('t').onkeydown=e=>{const d={ArrowRight:3,ArrowUp:3,ArrowLeft:-3,ArrowDown:-3}[e.key];if(d){e.preventDefault();stop();put(Math.max(-180,Math.min(180,S+d)))}};
+$('marks').onclick=e=>{const b=e.target.closest('button');if(!b)return;stop();const to=+b.dataset.d,from=S;if(matchMedia('(prefers-reduced-motion:reduce)').matches)return put(to);
+  let t0;const T=400+Math.abs(to-from)*9,f=n=>{t0??=n;const z=Math.min(1,(n-t0)/T),q=z*z*(3-2*z);put(z<1?from+(to-from)*q:to);anim=z<1?requestAnimationFrame(f):0};anim=requestAnimationFrame(f)};
+$('play').onclick=()=>{if($('play').textContent==='Pause')return stop();stop();$('play').textContent='Pause';let last;const f=n=>{const d=last?Math.min(60,n-last):0;last=n;put(S+d*.022>180?-180:S+d*.022);anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)};
+const N3={cube:'The nine planes cut to a cube. The thin lines through the centre are the 17 lines where planes meet.',ball:'The nine planes cut to a ball, so each one is a disc.',sphere:'Where the planes meet the unit sphere: nine great circles. Dashed arcs are on the far side.'},
+ NP={chart:'A chart chosen for each one to spread the 17 points. In f it turns the projective symmetry into a left-right mirror.',follow:'The plane seen from the origin along the current R³ view. The line at infinity moves as you rotate.',disc:'The hemisphere facing you, drawn so that angles are true. Opposite points of the rim are the same point.'};
+const notes=()=>{$('n3').textContent=N3[m3];$('np').textContent=NP[mp];for(const n of 'fg')$(n+'p').classList.toggle('drag',mp!=='chart')};
+for(const r of document.querySelectorAll('.seg input'))r.onchange=()=>{if(r.name==='m3'){m3=r.value;if(!turned)home()}else if(r.name==='mp')mp=r.value;else mk=r.value;notes();draw()};
+$('reset').onclick=()=>{home();draw()};
+const turn=(dx,dy)=>{turned=true;for(const n of 'fg'){let [a,b,c]=V[n];const r=(u,v,t)=>[add(mul(u,Math.cos(t)),mul(v,Math.sin(t))),add(mul(v,Math.cos(t)),mul(u,-Math.sin(t)))];[a,c]=r(a,c,dx);[b,c]=r(b,c,-dy);a=unit(a);c=unit(add(c,mul(a,-dot(a,c))));V[n]=[a,cross(c,a),c]}draw()};
+const near=(id,e)=>{const b=$(id).getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top;let best=null,bd=e.pointerType==='mouse'?11:20;
+  for(const o of HIT[id].p){const d=Math.hypot(o.t[0]-X,o.t[1]-Y);if(d<bd){bd=d;best={q:o.q}}}if(best)return best;bd=e.pointerType==='mouse'?8:14;
+  for(const o of HIT[id].l)for(let k=1;k<o.q.length;k++){const [a,c]=[o.q[k-1],o.q[k]],w=[c[0]-a[0],c[1]-a[1]],t=Math.max(0,Math.min(1,((X-a[0])*w[0]+(Y-a[1])*w[1])/(w[0]*w[0]+w[1]*w[1]||1))),d=Math.hypot(a[0]+t*w[0]-X,a[1]+t*w[1]-Y);if(d<bd){bd=d;best={i:o.i}}}return best};
+for(const id of ['f3','g3','fp','gp','fam']){const c=$(id);let from=null,moved=0;
+  const spins=()=>id!=='fam'&&(id[1]==='3'||mp!=='chart'),flat=()=>id==='fam'||id[1]==='p'||m3==='sphere';
+  c.onpointerdown=e=>{from=[e.clientX,e.clientY];moved=0;if(spins())c.setPointerCapture(e.pointerId)};
+  c.onpointermove=e=>{if(from&&spins()){const dx=e.clientX-from[0],dy=e.clientY-from[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved>4){hover=null;turn(dx*2.4/c.clientWidth,dy*2.4/c.clientWidth)}from=[e.clientX,e.clientY]}
+    else if(!from&&flat()&&e.pointerType==='mouse'){const h=near(id,e),i=h&&h.i!=null?h.i:null;c.style.cursor=h?'pointer':'';if(i!==hover){hover=i;draw()}}};
+  c.onpointerup=e=>{if(from&&moved<=4&&flat()){const h=near(id,e);hover=null;if(!h)sel.clear();else if(h.q){const same=sel.size===h.q.on.length&&h.q.on.every(i=>sel.has(i));sel.clear();if(!same)h.q.on.forEach(i=>sel.add(i))}else sel.has(h.i)?sel.delete(h.i):sel.add(h.i);say()}from=null};
+  c.onpointercancel=()=>{from=null};c.onpointerleave=()=>{if(!from&&hover!=null){hover=null;draw()}};
+  c.onkeydown=e=>{const k={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(k&&spins()){e.preventDefault();turn(...k)}}}
+const fresh=()=>{colours();draw()};
+const ro=new ResizeObserver(draw);['f3','g3','fp','gp','fam'].forEach(i=>ro.observe($(i)));
+const mo=new MutationObserver(fresh);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',fresh);
+document.fonts&&document.fonts.ready.then(draw);
+colours();notes();realize();say();
+}
+</script>
+</body>
+</html>

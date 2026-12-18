@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrangement Sketchbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a working bench. Two linked square drawings on top, the numbers and the
+   explanation for the current view underneath. Chalk-slate neutrals, one teal accent,
+   and a separate 8-colour set that names the hyperplanes. */
+:root{
+  --bg:#edf0f3; --panel:#fbfcfd; --ink:#1b2430; --muted:#5b6978; --faint:#c8d0d9; --accent:#0f6e6a;
+  --c1:#c2410c; --c2:#1d6fb8; --c3:#2f8f46; --c4:#9b3fb5; --c5:#a87908; --c6:#d6336c; --c7:#0e8f8f; --c8:#5b5bd6;
+  --display:'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --body:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#11161c; --panel:#19212a; --ink:#e5eaf0; --muted:#94a2b1; --faint:#34414e; --accent:#4fc4bd;
+    --c1:#ff8a5c; --c2:#62b0f5; --c3:#6fcf83; --c4:#cf8be6; --c5:#e3b84a; --c6:#ff7aa8; --c7:#4fd1d1; --c8:#9a9af5;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11161c; --panel:#19212a; --ink:#e5eaf0; --muted:#94a2b1; --faint:#34414e; --accent:#4fc4bd;
+  --c1:#ff8a5c; --c2:#62b0f5; --c3:#6fcf83; --c4:#cf8be6; --c5:#e3b84a; --c6:#ff7aa8; --c7:#4fd1d1; --c8:#9a9af5;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 6px;text-wrap:balance}
+h3{font-size:13px;font-weight:600;margin:0;letter-spacing:.01em}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--muted);margin:6px 0 0}
+i.m{font-family:var(--display);font-style:italic;font-size:1.06em}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--faint);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:7px 11px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--faint)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel);font-weight:600}
+.seg.big button{font-size:14px;padding:9px 14px}
+button.act, select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--faint);border-radius:8px;padding:7px 11px;cursor:pointer}
+button.act:disabled{color:var(--muted);opacity:.55;cursor:default}
+select{max-width:100%}
+button:focus-visible, select:focus-visible, input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.chk{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.stage{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:760px){.stage{grid-template-columns:1fr 1fr}}
+.pane{background:var(--panel);border:1px solid var(--faint);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pane .tools{min-height:34px}
+canvas{display:block;width:100%;max-width:330px;aspect-ratio:1/1;margin:0 auto;touch-action:none;border-radius:8px;cursor:grab}
+@media (min-width:760px){canvas{max-width:500px}}
+.hint{font-size:12.5px;color:var(--muted);margin:0;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font:inherit;font-size:12.5px;font-weight:600;min-width:30px;padding:4px 8px;border-radius:999px;border:2px solid var(--k);background:transparent;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--k);color:var(--panel)}
+.cols{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:760px){.cols{grid-template-columns:5fr 7fr}}
+.card{background:var(--panel);border:1px solid var(--faint);border-radius:12px;padding:14px 16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+ul{margin:0;padding-left:18px;max-width:68ch}
+li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Arrangement Sketchbook</h1>
+    <p class="lede">One arrangement of planes through the origin of <i class="m">R</i>³, drawn four ways: in space, as lines in the projective plane, as the points of its matroid, and as geodesics in the hyperbolic plane.</p>
+  </header>
+
+  <div class="bar">
+    <div class="seg big" role="group" aria-label="View">
+      <button id="mode-proj" aria-pressed="true">Space → projective plane</button>
+      <button id="mode-dual" aria-pressed="false">Matroid ↔ lines</button>
+      <button id="mode-hyp" aria-pressed="false">Hyperbolic</button>
+    </div>
+    <select id="preset" aria-label="Example arrangement"></select>
+    <button class="act" id="reset">Reset view</button>
+  </div>
+
+  <div class="stage">
+    <section class="pane">
+      <h3 id="headL"></h3>
+      <div class="bar tools">
+        <div id="toolsM" class="bar" hidden>
+          <div class="seg" role="group" aria-label="Matroid chart">
+            <button id="chartM-affine" aria-pressed="true">Plane</button>
+            <button id="chartM-disk" aria-pressed="false">Disk</button>
+          </div>
+          <button class="act" id="addPt">Add point</button>
+          <button class="act" id="delPt">Remove selected</button>
+          <label class="chk"><input type="checkbox" id="snap" checked> Snap to lines</label>
+        </div>
+      </div>
+      <canvas id="cL" aria-label="Left drawing"></canvas>
+      <p class="hint" id="hintL"></p>
+    </section>
+    <section class="pane">
+      <h3 id="headR"></h3>
+      <div class="bar tools">
+        <div id="toolsA" class="bar">
+          <div class="seg" role="group" aria-label="Arrangement chart">
+            <button id="chartA-affine" aria-pressed="true">Plane z = 1</button>
+            <button id="chartA-disk" aria-pressed="false">Disk (all of P²)</button>
+          </div>
+        </div>
+        <div id="toolsH" class="bar" hidden>
+          <div class="seg" role="group" aria-label="Hyperbolic model">
+            <button id="hyp-klein" aria-pressed="true">Klein</button>
+            <button id="hyp-poincare" aria-pressed="false">Poincaré</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="outside"> Show outside the disk</label>
+        </div>
+      </div>
+      <canvas id="cR" aria-label="Right drawing"></canvas>
+      <p class="hint" id="hintR"></p>
+    </section>
+  </div>
+
+  <div class="bar" id="chipRow">
+    <span class="hint">Highlight a plane:</span>
+    <div class="chips" id="chips"></div>
+    <button class="act" id="toInf" disabled>Send it to infinity</button>
+  </div>
+
+  <div class="cols">
+    <section class="card">
+      <h2>What the matroid says</h2>
+      <dl id="stats"></dl>
+      <p class="note" id="statsNote"></p>
+    </section>
+    <section class="card" id="explain"></section>
+  </div>
+
+  <section class="card">
+    <h2>What the picture means for a complex arrangement</h2>
+    <ul>
+      <li>In <i class="m">C</i>³ a hyperplane through 0 is still the kernel of one linear form, and it still becomes a line in <i class="m">CP</i>². But <i class="m">CP</i>² has four real dimensions and each of its lines is a 2-sphere, so nobody draws it.</li>
+      <li>If every form has real coefficients (a complexified real arrangement), the board picture is the set of real points. It misses nothing about incidence: two complex lines meet in exactly one point, and when both lines are real, so is that point. The picture therefore records exactly which lines pass through which common points. That record is the intersection lattice, which is the same information as the matroid.</li>
+      <li>Much of the topology of the complement in <i class="m">C</i>³ depends only on that record. Its cohomology ring is the Orlik–Solomon algebra of the matroid, and the Betti numbers in the panel above are computed from the drawing alone. Not everything does: Rybnikov found two arrangements with the same matroid whose complements have different fundamental groups.</li>
+      <li>The regions you see between the real lines have no complex counterpart, since removing complex hyperplanes never disconnects anything. The count survives, though: the number of regions is |<i class="m">χ</i>(−1)|, and the same polynomial <i class="m">χ</i> gives the complex Betti numbers.</li>
+      <li>Some matroids can be realized over <i class="m">C</i> but not over <i class="m">R</i>. The nine flex points of a cubic give nine points with twelve three-point lines, which Sylvester–Gallai forbids in the real plane. For these the board drawing is only a diagram of the matroid, and some of its lines have to be drawn curved. The Fano plane needs characteristic 2, so its seventh line is always a circle on the board.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ---------- linear algebra ---------- */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>Math.hypot(a[0],a[1],a[2]);
+const scale=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const unit=a=>{const L=norm(a);return L?scale(a,1/L):[0,0,1];};
+const I3=()=>[[1,0,0],[0,1,0],[0,0,1]];
+const mulv=(M,v)=>[dot(M[0],v),dot(M[1],v),dot(M[2],v)];
+function mul(A,B){const C=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i][j]=A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j];return C;}
+function inv(M){const [a,b,c]=M[0],[d,e,f]=M[1],[g,h,i]=M[2];
+  const A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;
+  return [[A/det,(c*h-b*i)/det,(b*f-c*e)/det],[B/det,(a*i-c*g)/det,(c*d-a*f)/det],[C/det,(b*g-a*h)/det,(a*e-b*d)/det]];}
+function rot(ax,ang){const [x,y,z]=ax,c=Math.cos(ang),s=Math.sin(ang),t=1-c;
+  return [[t*x*x+c,t*x*y-s*z,t*x*z+s*y],[t*x*y+s*z,t*y*y+c,t*y*z-s*x],[t*x*z-s*y,t*y*z+s*x,t*z*z+c]];}
+function boost(vx,vy,poincare){let v=Math.hypot(vx,vy);if(v<1e-9)return I3();const ux=vx/v,uy=vy/v;v=Math.min(v,0.45);
+  const eta=(poincare?2:1)*Math.atanh(v),ch=Math.cosh(eta),sh=Math.sinh(eta);
+  return [[1+(ch-1)*ux*ux,(ch-1)*ux*uy,sh*ux],[(ch-1)*ux*uy,1+(ch-1)*uy*uy,sh*uy],[sh*ux,sh*uy,ch]];}
+
+/* ---------- matroid ---------- */
+const EPS=1e-7;
+function computeFlats(ns){const n=ns.length,flats=[],seen=new Set();
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    if(seen.has(i*n+j))continue;
+    let d=cross(ns[i],ns[j]);const L=norm(d);if(L<EPS)continue;d=scale(d,1/L);
+    const mem=[];for(let k=0;k<n;k++)if(Math.abs(dot(ns[k],d))<EPS)mem.push(k);
+    for(let a=0;a<mem.length;a++)for(let b=a+1;b<mem.length;b++)seen.add(mem[a]*n+mem[b]);
+    flats.push({members:mem,d});}
+  return flats;}
+function matroidStats(ns,flats){const n=ns.length;let rank=0;
+  if(n>0)rank=1;if(flats.length)rank=2;if(flats.length&&!flats.some(f=>f.members.length===n))rank=3;
+  let s=0;for(const f of flats)s+=f.members.length-1;
+  return {n,rank,s,b3:s-n+1,multi:flats.filter(f=>f.members.length>=3),doubles:flats.filter(f=>f.members.length===2).length};}
+function chiString(n,s){const b3=s-n+1;const term=(c,p)=>c===0?'':((c<0?' − ':' + ')+(Math.abs(c)===1&&p?'':Math.abs(c))+p);
+  let str='t³'+term(-n,'t²')+term(s,'t')+term(-b3,'');
+  const disc=(n-1)*(n-1)-4*b3,r=Math.round(Math.sqrt(Math.max(disc,0)));
+  if(disc>=0&&r*r===disc&&(n-1+r)%2===0){const a=(n-1-r)/2,b=(n-1+r)/2;const f=k=>k===0?'t':'(t − '+k+')';str+=' = (t − 1)'+f(a)+f(b);}
+  return str;}
+
+/* ---------- examples ---------- */
+const pts=list=>list.map(p=>unit([p[0],p[1],1]));
+function k4(){const L=[[0,1,1],[2.4,-1.4,1.96],[2.4,1.4,-1.96],cross([-0.35,0.8,1],[14/15,-0.2,1])];const out=[];
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)out.push(unit(cross(L[i],L[j])));return out.map(v=>v[2]<0?scale(v,-1):v);}
+function triangleGroup(p,q,r){const B=(u,v)=>u[0]*v[0]+u[1]*v[1]-u[2]*v[2];
+  const cp=Math.cos(Math.PI/p),sp=Math.sin(Math.PI/p),cq=Math.cos(Math.PI/q),cr=Math.cos(Math.PI/r);
+  const x=-cq,y=(-cr-cp*cq)/sp,gens=[[1,0,0],[-cp,sp,0],[x,y,Math.sqrt(x*x+y*y-1)]];
+  const key=m=>{let s=1;for(const c of m){if(Math.abs(c)>1e-6){s=Math.sign(c);break;}}return m.map(c=>(s*c).toFixed(3)).join(',');};
+  const keep=m=>Math.abs(m[2])/Math.hypot(m[0],m[1])<0.992;
+  const seen=new Set(gens.map(key)),out=gens.slice(),queue=gens.slice();
+  while(queue.length&&out.length<900){const m=queue.shift();
+    for(const g of gens){const c=2*B(m,g),m2=[m[0]-c*g[0],m[1]-c*g[1],m[2]-c*g[2]],k=key(m2);
+      if(!seen.has(k)&&keep(m2)){seen.add(k);out.push(m2);queue.push(m2);}}}
+  return out.map(m=>unit([m[0],m[1],-m[2]]));}
+const R0=mul(rot([1,0,0],0.62),rot([0,0,1],0.4));
+const PRESETS=[
+  {name:'Braid arrangement A₃ (matroid of K₄)',make:()=>({normals:k4()})},
+  {name:'Four generic planes (uniform matroid U₃,₄)',make:()=>({normals:pts([[-1.1,-0.9],[1.3,-1],[0.9,1.2],[-0.9,1.1]])})},
+  {name:'Near-pencil: four planes on a line, one off',make:()=>({normals:pts([[-1.5,-0.9],[-0.5,-0.9],[0.5,-0.9],[1.5,-0.9],[0,1.3]])})},
+  {name:'Coordinate planes (Boolean)',make:()=>({normals:[[1,0,0],[0,1,0],[0,0,1]],N:R0,chartA:'disk',chartM:'disk'})},
+  {name:'Non-Fano: triangle, midpoints, centroid',make:()=>({normals:pts([[-1.5,-1.1],[1.5,-1.1],[0,1.6],[0,-1.1],[0.75,0.25],[-0.75,0.25],[0,-0.2]]),chartA:'disk'})},
+  {name:'B₃ reflection arrangement (nine planes)',make:()=>({normals:[[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,-1,0],[1,0,1],[1,0,-1],[0,1,1],[0,1,-1]].map(unit),N:R0,chartA:'disk',chartM:'disk'})},
+  {name:'Hyperbolic (2,3,7) triangle group mirrors',make:()=>({normals:triangleGroup(2,3,7),mode:'hyp'})},
+  {name:'Hyperbolic (2,4,6) triangle group mirrors',make:()=>({normals:triangleGroup(2,4,6),mode:'hyp'})},
+];
+
+/* ---------- state ---------- */
+const V=2.2, MANY=14;
+const st={normals:[],N:I3(),N0:I3(),mode:'proj',chartA:'affine',chartM:'affine',hyp:'klein',outside:false,snap:true,sel:-1,probe:unit([0.5,0.35,1]),flats:[],stats:null};
+const $=id=>document.getElementById(id);
+const cL=$('cL'),cR=$('cR');
+const many=()=>st.normals.length>MANY;
+const viewNormals=()=>st.normals.map(n=>unit(mulv(st.N,n)));
+
+function loadPreset(i){const p=PRESETS[i].make();
+  st.normals=p.normals;st.N=p.N||I3();st.N0=st.N;st.sel=-1;
+  st.chartA=p.chartA||'affine';st.chartM=p.chartM||'affine';
+  if(p.mode)st.mode=p.mode;else if(st.mode==='hyp')st.mode='proj';
+  changed();syncUI();}
+function changed(){
+  if(many()){st.flats=[];st.stats=null;}else{st.flats=computeFlats(st.normals);st.stats=matroidStats(st.normals,st.flats);}
+  renderStats();renderChips();draw();}
+
+/* ---------- theme ---------- */
+let TH=null;
+function theme(){const cs=getComputedStyle(document.documentElement),g=k=>cs.getPropertyValue(k).trim();
+  TH={ink:g('--ink'),muted:g('--muted'),faint:g('--faint'),panel:g('--panel'),bg:g('--bg'),accent:g('--accent'),pal:[1,2,3,4,5,6,7,8].map(i=>g('--c'+i))};}
+const colr=i=>TH.pal[i%8];
+function fit(c){const w=Math.max(120,Math.round(c.getBoundingClientRect().width)),dpr=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(w*dpr);}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,w);
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.globalAlpha=1;ctx.setLineDash([]);ctx.font='12px "IBM Plex Sans", system-ui, sans-serif';
+  return [ctx,w];}
+function poly(ctx,P){ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));}
+function dotAt(ctx,p,r,fill,stroke){ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
+
+/* ---------- 2D geometry helpers ---------- */
+function clipLine(a,b,c,Q){const r2=a*a+b*b;if(r2<1e-14)return null;const p=[-c*a/r2,-c*b/r2],d=[-b,a];let t0=-Infinity,t1=Infinity;
+  for(const k of [0,1]){if(Math.abs(d[k])<1e-12){if(Math.abs(p[k])>Q)return null;}
+    else{let ta=(-Q-p[k])/d[k],tb=(Q-p[k])/d[k];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);}}
+  if(t0>=t1)return null;return [[p[0]+t0*d[0],p[1]+t0*d[1]],[p[0]+t1*d[0],p[1]+t1*d[1]]];}
+function halfCircle(n,K){let u=cross(n,[0,0,1]);const L=norm(u);if(L<1e-6)return null;u=scale(u,1/L);let v=cross(n,u);if(v[2]<0)v=scale(v,-1);
+  const P=[];for(let k=0;k<=K;k++){const t=Math.PI*k/K,c=Math.cos(t),s=Math.sin(t);P.push([c*u[0]+s*v[0],c*u[1]+s*v[1]]);}return P;}
+const chartXY=(chart,S)=>chart==='affine'?(p=>[S/2+p[0]*S/(2*V),S/2-p[1]*S/(2*V)]):(p=>[S/2+p[0]*S*0.46,S/2-p[1]*S*0.46]);
+/* a projective point (any nonzero vector) -> list of chart positions (0, 1, or 2 of them) */
+function placePoint(chart,v){
+  if(chart==='affine'){if(Math.abs(v[2])<1e-9)return [];return [[v[0]/v[2],v[1]/v[2]]];}
+  let u=unit(v);if(u[2]<0)u=scale(u,-1);
+  if(u[2]<2e-3)return [[u[0],u[1]],[-u[0],-u[1]]];return [[u[0],u[1]]];}
+function chartFrame(ctx,S,chart){
+  if(chart==='affine'){ctx.strokeStyle=TH.faint;ctx.lineWidth=1;ctx.strokeRect(.5,.5,S-1,S-1);}
+  else{ctx.beginPath();ctx.arc(S/2,S/2,S*0.46,0,7);ctx.strokeStyle=TH.muted;ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);}}
+/* stroke the projective line with (view) normal n in the given chart; returns a label anchor */
+function strokeLine(ctx,S,chart,n,frac){const X=chartXY(chart,S);
+  if(chart==='affine'){const seg=clipLine(n[0],n[1],n[2],V);if(!seg)return null;const A=X(seg[0]),B=X(seg[1]);
+    ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();
+    return [A[0]+(B[0]-A[0])*frac,A[1]+(B[1]-A[1])*frac];}
+  const H=halfCircle(n,48);
+  if(!H){ctx.beginPath();ctx.arc(S/2,S/2,S*0.46,0,7);ctx.stroke();return [S/2,S*0.07];}
+  poly(ctx,H.map(X));ctx.stroke();return X(H[Math.round(48*frac)]);}
+function tag(ctx,p,txt,col){ctx.font='600 11px "IBM Plex Sans", system-ui, sans-serif';const w=ctx.measureText(txt).width+8;
+  ctx.fillStyle=TH.panel;ctx.globalAlpha=.9;ctx.fillRect(p[0]-w/2,p[1]-8,w,16);ctx.globalAlpha=1;
+  ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,p[0],p[1]+.5);ctx.textAlign='left';ctx.textBaseline='alphabetic';}
+function foot(ctx,S,txt){ctx.font='12px "IBM Plex Sans", system-ui, sans-serif';ctx.fillStyle=TH.muted;ctx.textAlign='center';ctx.fillText(txt,S/2,S-8);ctx.textAlign='left';}
+
+/* ---------- arrangement picture (lines in P²) ---------- */
+function drawArrangement(c,showProbe){const [ctx,S]=fit(c),rn=viewNormals(),chart=st.chartA,X=chartXY(chart,S),big=many();
+  if(chart==='disk'){ctx.save();ctx.beginPath();ctx.arc(S/2,S/2,S*0.46+1,0,7);ctx.clip();}
+  const anchors=[];let atInf=[];
+  rn.forEach((n,i)=>{ctx.strokeStyle=big?TH.ink:colr(i);ctx.globalAlpha=big?.45:1;ctx.lineWidth=big?.8:(i===st.sel?4:2);
+    const a=strokeLine(ctx,S,chart,n,0.08+0.06*(i%5));anchors.push(a);if(!a)atInf.push(i+1);});
+  ctx.globalAlpha=1;
+  if(chart==='disk')ctx.restore();
+  chartFrame(ctx,S,chart);
+  for(const f of st.flats){const m=f.members,v=cross(rn[m[0]],rn[m[1]]);
+    for(const p of placePoint(chart,v)){const q=X(p);
+      if(m.length>=3){dotAt(ctx,q,5.5,TH.ink,null);ctx.lineWidth=1.5;dotAt(ctx,q,9,null,TH.ink);}else dotAt(ctx,q,2.6,TH.muted,null);}}
+  if(!big)rn.forEach((n,i)=>{if(anchors[i])tag(ctx,anchors[i],String(i+1),colr(i));});
+  if(showProbe&&st.probe){for(const p of placePoint(chart,st.probe)){const q=X(p);ctx.lineWidth=2;dotAt(ctx,q,6,TH.panel,TH.accent);dotAt(ctx,q,2.2,TH.accent,null);}}
+  if(chart==='affine'&&atInf.length&&!big)foot(ctx,S,(atInf.length>1?'Lines ':'Line ')+atInf.join(', ')+(atInf.length>1?' are':' is')+' at infinity in this chart');
+  if(chart==='disk')foot(ctx,S,'Dashed circle: the line at infinity. Opposite points are one point.');}
+
+/* ---------- matroid picture (points in the dual P²) ---------- */
+let hits=[];
+function drawMatroid(c){const [ctx,S]=fit(c),rn=viewNormals(),chart=st.chartM,X=chartXY(chart,S),big=many();hits=[];
+  chartFrame(ctx,S,chart);
+  if(chart==='disk'){ctx.save();ctx.beginPath();ctx.arc(S/2,S/2,S*0.46+1,0,7);ctx.clip();}
+  ctx.strokeStyle=TH.ink;ctx.lineWidth=1.6;
+  for(const f of st.flats){if(f.members.length<3)continue;const m=unit(cross(rn[f.members[0]],rn[f.members[1]]));
+    if(chart==='affine'){const P=f.members.map(k=>placePoint(chart,rn[k])[0]).filter(Boolean);
+      if(P.length===f.members.length&&P.every(p=>Math.hypot(p[0],p[1])<5*V)){const d=[-m[1],m[0]],t=P.map(p=>p[0]*d[0]+p[1]*d[1]);
+        let a=P[t.indexOf(Math.min(...t))],b=P[t.indexOf(Math.max(...t))];a=X(a);b=X(b);const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,e=[(b[0]-a[0])/L*20,(b[1]-a[1])/L*20];
+        ctx.beginPath();ctx.moveTo(a[0]-e[0],a[1]-e[1]);ctx.lineTo(b[0]+e[0],b[1]+e[1]);ctx.stroke();continue;}}
+    strokeLine(ctx,S,chart,m,0.5);}
+  if(chart==='disk')ctx.restore();
+  rn.forEach((n,i)=>{const places=placePoint(chart,n);
+    if(chart==='affine'&&(!places.length||Math.max(Math.abs(places[0][0]),Math.abs(places[0][1]))>V*0.97)){
+      const d=unit([n[0]*Math.sign(n[2]||1),n[1]*Math.sign(n[2]||1),0]),k=V*0.93/Math.max(Math.abs(d[0]),Math.abs(d[1]),1e-9),q=X([d[0]*k,d[1]*k]);
+      if(!big){ctx.lineWidth=2;dotAt(ctx,q,6,null,colr(i));tag(ctx,[q[0]-d[0]*17,q[1]+d[1]*17],(i+1)+' ↗ off chart',colr(i));hits.push({i,q});}return;}
+    for(const p of places){const q=X(p);
+      if(big){dotAt(ctx,q,1.6,TH.ink,null);continue;}
+      ctx.lineWidth=2.5;dotAt(ctx,q,i===st.sel?9:7,colr(i),i===st.sel?TH.ink:TH.panel);
+      ctx.font='600 12px "IBM Plex Sans", system-ui, sans-serif';ctx.fillStyle=TH.ink;ctx.fillText(String(i+1),q[0]+10,q[1]-9);hits.push({i,q});}});
+  if(big)foot(ctx,S,'Too many points to edit here. Try a smaller example.');}
+function snapPoint(q,rn,skip){const tol=0.035,cand=[];
+  for(let a=0;a<rn.length;a++)for(let b=a+1;b<rn.length;b++){if(a===skip||b===skip)continue;
+    let m=cross(rn[a],rn[b]);const L=norm(m);if(L<1e-6)continue;m=scale(m,1/L);const d=Math.abs(dot(q,m));
+    if(d<tol&&!cand.some(c=>Math.abs(dot(c.m,m))>1-1e-9))cand.push({m,d});}
+  cand.sort((x,y)=>x.d-y.d);
+  if(cand.length>=2){let x=cross(cand[0].m,cand[1].m);if(norm(x)>1e-6){x=unit(x);if(dot(x,q)<0)x=scale(x,-1);
+    const far=norm([q[0]-x[0],q[1]-x[1],q[2]-x[2]]),taken=rn.some((r,k)=>k!==skip&&Math.abs(dot(r,x))>1-1e-6);
+    if(far<tol*1.6&&!taken)return x;}}
+  if(cand.length){const m=cand[0].m,k=dot(q,m);return unit([q[0]-k*m[0],q[1]-k*m[1],q[2]-k*m[2]]);}
+  return q;}
+function pointerToVec(chart,p,S){
+  if(chart==='affine')return unit([(p[0]-S/2)*2*V/S,-(p[1]-S/2)*2*V/S,1]);
+  let x=(p[0]-S/2)/(S*0.46),y=-(p[1]-S/2)/(S*0.46);const r=Math.hypot(x,y);if(r>0.998){x*=0.998/r;y*=0.998/r;}
+  return [x,y,Math.sqrt(Math.max(0,1-x*x-y*y))];}
+
+/* ---------- 3D pictures ---------- */
+const PHI=-0.44,THETA=0.38;
+const CAM={right:[Math.cos(PHI),-Math.sin(PHI),0],up:[Math.sin(PHI)*Math.sin(THETA),Math.cos(PHI)*Math.sin(THETA),Math.cos(THETA)],into:[Math.sin(PHI)*Math.cos(THETA),Math.cos(PHI)*Math.cos(THETA),-Math.sin(THETA)]};
+const projector=(S,s,cy,z0)=>p=>[S/2+s*dot(CAM.right,p),cy-s*(dot(CAM.up,p)-z0*CAM.up[2]),dot(CAM.into,p)];
+function circleBasis(n){const u=unit(cross(n,Math.abs(n[2])<0.9?[0,0,1]:[1,0,0]));return [u,cross(n,u)];}
+function drawSpace(c){const [ctx,S]=fit(c),rn=viewNormals(),big=many(),P=projector(S,S/4.4,S*0.62,0),Q=1.7,K=big?40:80;
+  const circ=rn.map(n=>{const [u,v]=circleBasis(n),pts=[];for(let k=0;k<=K;k++){const t=2*Math.PI*k/K;pts.push(P([Math.cos(t)*u[0]+Math.sin(t)*v[0],Math.cos(t)*u[1]+Math.sin(t)*v[1],Math.cos(t)*u[2]+Math.sin(t)*v[2]]));}return pts;});
+  const part=(pts,front)=>{ctx.beginPath();for(let k=0;k<pts.length-1;k++){if(((pts[k][2]+pts[k+1][2])<0)===front){ctx.moveTo(pts[k][0],pts[k][1]);ctx.lineTo(pts[k+1][0],pts[k+1][1]);}}ctx.stroke();};
+  const O=P([0,0,0]),R=S/4.4;
+  /* back halves */
+  circ.forEach((pts,i)=>{ctx.strokeStyle=big?TH.ink:colr(i);ctx.globalAlpha=big?.12:.28;ctx.lineWidth=big?.7:1.4;part(pts,false);});
+  /* selected plane as a disc */
+  if(st.sel>=0&&!big){const [u,v]=circleBasis(rn[st.sel]),D=[];for(let k=0;k<60;k++){const t=2*Math.PI*k/60;D.push(P([1.45*(Math.cos(t)*u[0]+Math.sin(t)*v[0]),1.45*(Math.cos(t)*u[1]+Math.sin(t)*v[1]),1.45*(Math.cos(t)*u[2]+Math.sin(t)*v[2])]));}
+    poly(ctx,D);ctx.closePath();ctx.globalAlpha=.16;ctx.fillStyle=colr(st.sel);ctx.fill();}
+  /* sphere */
+  ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(O[0],O[1],R,0,7);ctx.fillStyle=TH.bg;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=TH.muted;ctx.lineWidth=1;ctx.stroke();
+  /* equator = line at infinity of the chart */
+  const eq=[];for(let k=0;k<=80;k++){const t=2*Math.PI*k/80;eq.push(P([Math.cos(t),Math.sin(t),0]));}
+  ctx.setLineDash([4,4]);ctx.strokeStyle=TH.muted;poly(ctx,eq);ctx.stroke();ctx.setLineDash([]);
+  /* front halves */
+  circ.forEach((pts,i)=>{ctx.strokeStyle=big?TH.ink:colr(i);ctx.globalAlpha=big?.4:1;ctx.lineWidth=big?.8:(i===st.sel?3.5:2);part(pts,true);});
+  ctx.globalAlpha=1;dotAt(ctx,O,2.5,TH.ink,null);
+  /* probe: a point of P² is a line through 0 */
+  const pr=st.probe;let prTop=null;
+  if(pr){const hit=pr[2]>0.05?scale(pr,1/pr[2]):null,inside=hit&&Math.abs(hit[0])<Q&&Math.abs(hit[1])<Q,end=inside?hit:scale(pr,1.5);
+    const A=P(scale(pr,-1.5)),B=P(end);ctx.strokeStyle=TH.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();
+    dotAt(ctx,P(pr),3.5,TH.accent,null);dotAt(ctx,P(scale(pr,-1)),3.5,TH.accent,null);if(inside)prTop=B;}
+  /* chart plane z = 1 */
+  const sq=[[-Q,-Q,1],[Q,-Q,1],[Q,Q,1],[-Q,Q,1]].map(P);poly(ctx,sq);ctx.closePath();
+  ctx.globalAlpha=.55;ctx.fillStyle=TH.panel;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=TH.muted;ctx.lineWidth=1;ctx.stroke();
+  rn.forEach((n,i)=>{const seg=clipLine(n[0],n[1],n[2],Q);if(!seg)return;const A=P([seg[0][0],seg[0][1],1]),B=P([seg[1][0],seg[1][1],1]);
+    ctx.strokeStyle=big?TH.ink:colr(i);ctx.globalAlpha=big?.4:1;ctx.lineWidth=big?.8:(i===st.sel?3.5:2);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();});
+  ctx.globalAlpha=1;
+  if(prTop){ctx.lineWidth=2;dotAt(ctx,prTop,5,TH.panel,TH.accent);dotAt(ctx,prTop,2,TH.accent,null);}
+  ctx.fillStyle=TH.muted;ctx.font='italic 13px Newsreader, Georgia, serif';ctx.fillText('z = 1',sq[1][0]+6,sq[1][1]+4);ctx.fillText('0',O[0]+6,O[1]+13);
+  const e=P([Math.cos(-1.1),Math.sin(-1.1),0]);ctx.fillText('z = 0',e[0]-14,e[1]+16);}
+
+function chordOf(n){const r2=n[0]*n[0]+n[1]*n[1];if(r2<=n[2]*n[2]*(1+1e-9))return null;const r=Math.sqrt(r2);
+  return {p:[-n[2]*n[0]/r2,-n[2]*n[1]/r2],d:[-n[1]/r,n[0]/r],h:Math.sqrt(1-n[2]*n[2]/r2)};}
+function drawHyperboloid(c){const [ctx,S]=fit(c),rn=viewNormals(),big=many(),ZT=1.9,P=projector(S,S/4.9,S*0.5,0.95);
+  const ring=(rad,z)=>{const a=[];for(let k=0;k<=72;k++){const t=2*Math.PI*k/72;a.push(P([rad*Math.cos(t),rad*Math.sin(t),z]));}return a;};
+  const O=P([0,0,0]);
+  /* cone x²+y²=z² */
+  ctx.strokeStyle=TH.muted;ctx.lineWidth=1;ctx.globalAlpha=.7;
+  const t0=Math.atan2(CAM.into[1],CAM.into[0]),da=Math.acos(-Math.tan(THETA));
+  for(const t of [t0+da,t0-da]){const E=P([ZT*Math.cos(t),ZT*Math.sin(t),ZT]);ctx.beginPath();ctx.moveTo(O[0],O[1]);ctx.lineTo(E[0],E[1]);ctx.stroke();}
+  poly(ctx,ring(ZT,ZT));ctx.stroke();ctx.globalAlpha=1;
+  /* chart disk at z = 1 */
+  const D=ring(1,1);poly(ctx,D);ctx.closePath();ctx.globalAlpha=.14;ctx.fillStyle=TH.accent;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=TH.ink;ctx.lineWidth=1.2;ctx.stroke();
+  const ch=rn.map(chordOf);
+  /* selected plane as a wedge */
+  if(st.sel>=0&&!big&&ch[st.sel]){const k=ch[st.sel],a=[k.p[0]-k.h*k.d[0],k.p[1]-k.h*k.d[1]],b=[k.p[0]+k.h*k.d[0],k.p[1]+k.h*k.d[1]];
+    poly(ctx,[O,P([ZT*a[0],ZT*a[1],ZT]),P([ZT*b[0],ZT*b[1],ZT])]);ctx.closePath();ctx.globalAlpha=.16;ctx.fillStyle=colr(st.sel);ctx.fill();ctx.globalAlpha=1;}
+  /* chords on the chart */
+  ch.forEach((k,i)=>{if(!k)return;const A=P([k.p[0]-k.h*k.d[0],k.p[1]-k.h*k.d[1],1]),B=P([k.p[0]+k.h*k.d[0],k.p[1]+k.h*k.d[1],1]);
+    ctx.strokeStyle=big?TH.ink:colr(i);ctx.globalAlpha=big?.3:.9;ctx.lineWidth=big?.6:1.6;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();});
+  /* hyperboloid wireframe */
+  ctx.strokeStyle=TH.accent;ctx.globalAlpha=.4;ctx.lineWidth=1;
+  for(const rad of [0.55,1.05,Math.sqrt(ZT*ZT-1)]){poly(ctx,ring(rad,Math.sqrt(1+rad*rad)));ctx.stroke();}
+  for(let j=0;j<8;j++){const t=Math.PI*j/8,a=[];for(let k=-20;k<=20;k++){const rad=Math.sqrt(ZT*ZT-1)*k/20;a.push(P([rad*Math.cos(t),rad*Math.sin(t),Math.sqrt(1+rad*rad)]));}poly(ctx,a);ctx.stroke();}
+  /* geodesics: plane ∩ hyperboloid */
+  ch.forEach((k,i)=>{if(!k)return;const tm2=(1-1/(ZT*ZT))-(k.p[0]*k.p[0]+k.p[1]*k.p[1]);if(tm2<=0)return;const tm=Math.sqrt(tm2),a=[],M=big?12:28;
+    for(let j=-M;j<=M;j++){const t=tm*j/M,q=[k.p[0]+t*k.d[0],k.p[1]+t*k.d[1]],z=1/Math.sqrt(1-q[0]*q[0]-q[1]*q[1]);a.push(P([q[0]*z,q[1]*z,z]));}
+    ctx.strokeStyle=big?TH.ink:colr(i);ctx.globalAlpha=big?.5:1;ctx.lineWidth=big?.8:(i===st.sel?3.5:2.2);poly(ctx,a);ctx.stroke();});
+  ctx.globalAlpha=1;dotAt(ctx,O,2.5,TH.ink,null);
+  ctx.fillStyle=TH.muted;ctx.font='italic 13px Newsreader, Georgia, serif';ctx.fillText('0',O[0]+6,O[1]+12);
+  const l1=P([Math.cos(-0.9),Math.sin(-0.9),1]);ctx.fillText('z = 1',l1[0]+8,l1[1]+12);
+  ctx.textAlign='center';ctx.fillText('x² + y² − z² = −1',S/2,16);ctx.textAlign='left';}
+function hypRadius(S){return (st.hyp==='klein'&&st.outside)?S*0.3:S*0.46;}
+function drawHypDisk(c){const [ctx,S]=fit(c),rn=viewNormals(),big=many(),Rd=hypRadius(S),X=q=>[S/2+q[0]*Rd,S/2-q[1]*Rd],klein=st.hyp==='klein',ext=klein&&st.outside,W=S/(2*Rd);
+  ctx.beginPath();ctx.arc(S/2,S/2,Rd,0,7);ctx.globalAlpha=.1;ctx.fillStyle=TH.accent;ctx.fill();ctx.globalAlpha=1;
+  let misses=0;
+  rn.forEach((n,i)=>{const k=chordOf(n),col=big?TH.ink:colr(i);ctx.strokeStyle=col;
+    if(ext){const seg=clipLine(n[0],n[1],n[2],W);if(seg){ctx.globalAlpha=big?.12:.35;ctx.lineWidth=1;ctx.setLineDash([3,4]);const A=X(seg[0]),B=X(seg[1]);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();ctx.setLineDash([]);}}
+    if(!k){misses++;return;}
+    ctx.globalAlpha=big?.6:1;ctx.lineWidth=big?.8:(i===st.sel?4:2);
+    const a=[],M=klein?1:22;for(let j=-M;j<=M;j++){const t=k.h*Math.sin(Math.PI/2*j/M),q=[k.p[0]+t*k.d[0],k.p[1]+t*k.d[1]];
+      if(klein)a.push(X(q));else{const w=1+Math.sqrt(Math.max(0,1-q[0]*q[0]-q[1]*q[1]));a.push(X([q[0]/w,q[1]/w]));}}
+    poly(ctx,a);ctx.stroke();});
+  ctx.globalAlpha=1;ctx.beginPath();ctx.arc(S/2,S/2,Rd,0,7);ctx.strokeStyle=TH.ink;ctx.lineWidth=1.5;ctx.stroke();
+  if(ext&&!big)rn.forEach((n,i)=>{if(Math.abs(n[2])<1e-6)return;const pole=[-n[0]/n[2],-n[1]/n[2]];if(Math.max(Math.abs(pole[0]),Math.abs(pole[1]))>W)return;const q=X(pole),k=chordOf(n);
+    if(i===st.sel&&k){ctx.strokeStyle=colr(i);ctx.lineWidth=1;ctx.globalAlpha=.8;for(const s of [-1,1]){const e=X([k.p[0]+s*k.h*k.d[0],k.p[1]+s*k.h*k.d[1]]);ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(e[0],e[1]);ctx.stroke();}ctx.globalAlpha=1;}
+    ctx.lineWidth=2;dotAt(ctx,q,5,colr(i),TH.panel);ctx.font='600 11px "IBM Plex Sans", system-ui, sans-serif';ctx.fillStyle=TH.ink;ctx.fillText(String(i+1),q[0]+8,q[1]-6);});
+  if(misses&&!big)foot(ctx,S,misses+(misses>1?' planes miss':' plane misses')+' the cone, so no geodesic');}
+
+/* ---------- text ---------- */
+const TXT={
+proj:{L:'Planes through 0 in R³',R:'The same arrangement in the projective plane',hl:'Drag to rotate the arrangement.',hr:'Tap anywhere to pick a point of P² and see its line through 0.',
+ html:`<h2>Why planes in space become lines on the board</h2>
+ <p>A point of the projective plane <i class="m">P</i>² is a line through 0 in <i class="m">R</i>³. A plane through 0 is a one-parameter family of such lines, so it is a line of <i class="m">P</i>². A central arrangement of planes and a line configuration are the same object.</p>
+ <p>To draw it, cut everything with the plane <i class="m">z</i> = 1. Each line through 0 hits it once and each plane through 0 cuts it in a straight line. That slice is the picture on the board. The lines through 0 that lie flat in <i class="m">z</i> = 0 never reach the slice. They form the line at infinity, shown as the dashed equator.</p>
+ <p>Rotate the sphere and you are choosing a different slice. Parallel lines appear when an intersection point crosses the equator, and a whole line disappears when its plane becomes <i class="m">z</i> = 0. The matroid and its numbers never change. The disk view shows every point of <i class="m">P</i>² at once: it is the upper hemisphere seen from above.</p>`},
+dual:{L:'Matroid: one point for each plane',R:'Arrangement: one line for each plane',hl:'Drag a point. It snaps onto lines through two others.',hr:'Ringed dots: three or more lines through one point.',
+ html:`<h2>Why the matroid is drawn with points</h2>
+ <p>Each plane is the kernel of a linear form <i class="m">ax + by + cz</i>. The form matters only up to scale, so it is a point [<i class="m">a : b : c</i>] of a second projective plane, the dual one. The left drawing plots those points and the right drawing plots the kernels.</p>
+ <p>Three points on the left are collinear exactly when the three forms are linearly dependent, and that happens exactly when the three lines on the right pass through a common point. A matroid diagram draws a line through every collinear set of three or more points. Pairs are left undrawn because any two points are collinear.</p>
+ <p>Drag a point onto a line and watch a ringed dot appear on the right. Pull it off and the triple point breaks into three double points. The matroid changes only at those moments.</p>`},
+hyp:{L:'The hyperboloid inside the cone',R:'The hyperbolic plane',hl:'Drag to rotate the planes in R³.',hr:'Drag to slide the hyperbolic plane.',
+ html:`<h2>Where the hyperbolic plane sits</h2>
+ <p>Trade the sphere <i class="m">x</i>² + <i class="m">y</i>² + <i class="m">z</i>² = 1 for the upper sheet of <i class="m">x</i>² + <i class="m">y</i>² − <i class="m">z</i>² = −1. Its geodesics are again its intersections with planes through 0. Slicing with <i class="m">z</i> = 1 as before sends the sheet onto the open unit disk and the geodesics onto straight chords. That is the Klein model: the hyperbolic plane is the inside of a conic in <i class="m">P</i>².</p>
+ <p>So a family of hyperbolic lines is the visible part of an ordinary projective line arrangement. Planes that miss the cone leave no trace. The Poincaré disk redraws the same chords as circular arcs so that angles are correct. Sliding the disk applies a Lorentz boost, which preserves the cone and so moves the hyperbolic plane rigidly.</p>
+ <p>Turn on the outside view in the Klein model to see the rest of each projective line and its pole, the point where the tangents at the two ends of a chord meet. Poles do for the conic what the matroid points do in the other view.</p>`}};
+function renderStats(){const d=$('stats'),note=$('statsNote'),s=st.stats;
+  if(!s){d.innerHTML='<dt>Planes</dt><dd>'+st.normals.length+'</dd>';note.textContent='There are too many planes to list the flats. The smaller examples show the full count.';return;}
+  const rows=[['Planes',s.n],['Rank',s.rank]];
+  if(s.rank===3){
+    rows.push(['Lines of the matroid',s.multi.length?s.multi.map(f=>'{'+f.members.map(k=>k+1).join(', ')+'}').join('  '):'none with three or more points']);
+    rows.push(['Double points',s.doubles]);
+    rows.push(['χ(t)',chiString(s.n,s.s)]);
+    rows.push(['Regions',(2+2*s.s)+' in R³ · '+(1+s.s)+' in P²']);
+    rows.push(['Betti numbers over C','1, '+s.n+', '+s.s+', '+s.b3]);
+    note.textContent='Each matroid line on the left is a multiple point on the right. Regions count the pieces of the real complement, |χ(−1)|. The Betti numbers are those of the complement of the same planes in C³.';
+  }else if(s.rank===2){rows.push(['Shape','A pencil: every plane contains one common line']);rows.push(['χ(t)','t³ − '+s.n+'t² + '+(s.n-1)+'t']);rows.push(['Regions',2*s.n+' in R³']);note.textContent='All points are collinear, so the matroid has rank 2.';}
+  else note.textContent='Add planes to get a rank 3 matroid.';
+  d.innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');}
+function renderChips(){const row=$('chipRow'),box=$('chips');row.hidden=many();box.innerHTML='';
+  st.normals.forEach((n,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=i+1;b.style.setProperty('--k','var(--c'+(i%8+1)+')');
+    b.setAttribute('aria-pressed',String(i===st.sel));b.setAttribute('aria-label','Plane '+(i+1));
+    b.onclick=()=>{st.sel=st.sel===i?-1:i;renderChips();draw();};box.appendChild(b);});
+  $('toInf').disabled=st.sel<0;$('toInf').hidden=st.mode==='hyp';$('delPt').disabled=st.sel<0||st.normals.length<=3;$('addPt').disabled=st.normals.length>=12;}
+function syncUI(){const m=st.mode;
+  for(const k of ['proj','dual','hyp'])$('mode-'+k).setAttribute('aria-pressed',String(k===m));
+  $('headL').textContent=TXT[m].L;$('headR').textContent=TXT[m].R;$('hintL').textContent=TXT[m].hl;$('hintR').textContent=TXT[m].hr;$('explain').innerHTML=TXT[m].html;
+  $('toolsM').hidden=m!=='dual'||many();$('toolsA').hidden=m==='hyp';$('toolsH').hidden=m!=='hyp';
+  for(const k of ['affine','disk']){$('chartA-'+k).setAttribute('aria-pressed',String(st.chartA===k));$('chartM-'+k).setAttribute('aria-pressed',String(st.chartM===k));}
+  for(const k of ['klein','poincare'])$('hyp-'+k).setAttribute('aria-pressed',String(st.hyp===k));
+  $('outside').checked=st.outside;$('outside').disabled=st.hyp!=='klein';$('snap').checked=st.snap;
+  renderChips();draw();}
+
+/* ---------- drawing loop ---------- */
+let pending=false;
+function draw(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;theme();
+  if(st.mode==='proj'){drawSpace(cL);drawArrangement(cR,true);}
+  else if(st.mode==='dual'){drawMatroid(cL);drawArrangement(cR,false);}
+  else{drawHyperboloid(cL);drawHypDisk(cR);}});}
+
+/* ---------- interaction ---------- */
+function pointer(c,h){let last=null;const pos=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,r.width];};
+  c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId);}catch(_){}last=pos(e);h.down&&h.down(last);e.preventDefault();});
+  c.addEventListener('pointermove',e=>{if(!last)return;const p=pos(e);h.move&&h.move(p,[p[0]-last[0],p[1]-last[1]]);last=p;});
+  const end=()=>{last=null;h.up&&h.up();};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);}
+let grabbed=-1;
+function movePoint(p){if(grabbed<0)return;let q=pointerToVec(st.chartM,p,p[2]);const rn=viewNormals();if(st.snap)q=snapPoint(q,rn,grabbed);
+  st.normals[grabbed]=unit(mulv(inv(st.N),q));st.flats=computeFlats(st.normals);st.stats=matroidStats(st.normals,st.flats);renderStats();draw();}
+pointer(cL,{
+  down:p=>{grabbed=-1;if(st.mode!=='dual'||many())return;let best=26;for(const h of hits){const d=Math.hypot(h.q[0]-p[0],h.q[1]-p[1]);if(d<best){best=d;grabbed=h.i;}}
+    if(grabbed>=0){st.sel=grabbed;renderChips();draw();}},
+  move:(p,d)=>{if(st.mode==='dual'){movePoint(p);return;}
+    st.N=mul(rot(CAM.up,d[0]*0.011),mul(rot(CAM.right,d[1]*0.011),st.N));draw();},
+  up:()=>{grabbed=-1;}});
+function setProbe(p){st.probe=pointerToVec(st.chartA,p,p[2]);draw();}
+pointer(cR,{
+  down:p=>{if(st.mode==='proj')setProbe(p);},
+  move:(p,d)=>{if(st.mode==='proj')setProbe(p);
+    else if(st.mode==='hyp'){const Rd=hypRadius(p[2]);st.N=mul(boost(-d[0]/Rd,d[1]/Rd,st.hyp==='poincare'),st.N);draw();}}});
+
+function sendToInfinity(){const i=st.sel;if(i<0)return;const n=viewNormals()[i];let ax=cross(n,[0,0,1]);const L=norm(ax);if(L<1e-9)return;
+  ax=scale(ax,(n[2]>=0?1:-1)/L);const ang=Math.acos(Math.min(1,Math.abs(n[2])));
+  /* re-orthonormalise first so the rotation acts on unit normals */
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,steps=still?1:26;let k=0;
+  const step=()=>{st.N=mul(rot(ax,ang/steps),st.N);draw();if(++k<steps)requestAnimationFrame(step);};step();}
+function addPoint(){if(st.normals.length>=12)return;const rn=viewNormals();let best=null,bestScore=-1;
+  for(let t=0;t<200;t++){const q=unit([(Math.random()*2-1)*1.7,(Math.random()*2-1)*1.7,1]);let near=1;
+    for(const r of rn)near=Math.min(near,Math.acos(Math.min(1,Math.abs(dot(r,q)))));
+    for(let a=0;a<rn.length;a++)for(let b=a+1;b<rn.length;b++){const m=cross(rn[a],rn[b]),L=norm(m);if(L>1e-6)near=Math.min(near,Math.abs(dot(q,m))/L*2);}
+    if(near>bestScore){bestScore=near;best=q;}}
+  st.normals.push(unit(mulv(inv(st.N),best)));st.sel=st.normals.length-1;changed();}
+
+$('preset').innerHTML=PRESETS.map((p,i)=>'<option value="'+i+'">'+p.name+'</option>').join('');
+$('preset').onchange=e=>loadPreset(+e.target.value);
+for(const k of ['proj','dual','hyp'])$('mode-'+k).onclick=()=>{st.mode=k;syncUI();};
+for(const k of ['affine','disk']){$('chartA-'+k).onclick=()=>{st.chartA=k;syncUI();};$('chartM-'+k).onclick=()=>{st.chartM=k;syncUI();};}
+for(const k of ['klein','poincare'])$('hyp-'+k).onclick=()=>{st.hyp=k;syncUI();};
+$('outside').onchange=e=>{st.outside=e.target.checked;draw();};
+$('snap').onchange=e=>{st.snap=e.target.checked;};
+$('reset').onclick=()=>{st.N=st.N0;draw();};
+$('toInf').onclick=sendToInfinity;
+$('addPt').onclick=addPoint;
+$('delPt').onclick=()=>{if(st.sel<0||st.normals.length<=3)return;st.normals.splice(st.sel,1);st.sel=-1;changed();};
+if(window.ResizeObserver)new ResizeObserver(draw).observe(cL);
+window.addEventListener('resize',draw);
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+loadPreset(0);
+</script>
+</body>
+</html>
